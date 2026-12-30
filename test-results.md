@@ -1,6 +1,6 @@
 # 환불 판정소 v0.1.0 — Playwright E2E 결과
 
-- 실행: 2026-12-30T15:04:55
+- 실행: 2026-12-30T18:47:48
 - 결과: **94 / 94 PASS** · failed=0
 - 콘솔 에러: 0 · 페이지 에러: 0 · 외부 요청: 0
 
@@ -103,14 +103,16 @@
 
 ## 스크린샷
 
-- `desktop-wizard-1440x900` — `/workspace/downloads/refund-judge-shots/desktop-wizard-1440x900.png`
-- `desktop-result-1440x900` — `/workspace/downloads/refund-judge-shots/desktop-result-1440x900.png`
-- `desktop-tools-1440x900` — `/workspace/downloads/refund-judge-shots/desktop-tools-1440x900.png`
-- `desktop-case-1440x900` — `/workspace/downloads/refund-judge-shots/desktop-case-1440x900.png`
-- `desktop-reload-case-1440x900` — `/workspace/downloads/refund-judge-shots/desktop-reload-case-1440x900.png`
-- `desktop-print-preview-1440x900` — `/workspace/downloads/refund-judge-shots/desktop-print-preview-1440x900.png`
-- `mobile-wizard-390x844` — `/workspace/downloads/refund-judge-shots/mobile-wizard-390x844.png`
-- `mobile-date-390x844` — `/workspace/downloads/refund-judge-shots/mobile-date-390x844.png`
-- `mobile-result-390x844` — `/workspace/downloads/refund-judge-shots/mobile-result-390x844.png`
-- `mobile-tools-390x844` — `/workspace/downloads/refund-judge-shots/mobile-tools-390x844.png`
-- `mobile-case-390x844` — `/workspace/downloads/refund-judge-shots/mobile-case-390x844.png`
+E2E 실행 시 `RJ_SHOTS_DIR`(기본 `e2e-shots/`)에 저장되는 파일:
+
+- `desktop-wizard-1440x900` — `e2e-shots/desktop-wizard-1440x900.png`
+- `desktop-result-1440x900` — `e2e-shots/desktop-result-1440x900.png`
+- `desktop-tools-1440x900` — `e2e-shots/desktop-tools-1440x900.png`
+- `desktop-case-1440x900` — `e2e-shots/desktop-case-1440x900.png`
+- `desktop-reload-case-1440x900` — `e2e-shots/desktop-reload-case-1440x900.png`
+- `desktop-print-preview-1440x900` — `e2e-shots/desktop-print-preview-1440x900.png`
+- `mobile-wizard-390x844` — `e2e-shots/mobile-wizard-390x844.png`
+- `mobile-date-390x844` — `e2e-shots/mobile-date-390x844.png`
+- `mobile-result-390x844` — `e2e-shots/mobile-result-390x844.png`
+- `mobile-tools-390x844` — `e2e-shots/mobile-tools-390x844.png`
+- `mobile-case-390x844` — `e2e-shots/mobile-case-390x844.png`
