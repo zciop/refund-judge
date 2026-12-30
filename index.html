@@ -1,0 +1,1876 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>환불 판정소 — 이거, 환불 될까요?</title>
+<meta name="description" content="구매 유형과 사유만 고르면 1분 안에 환불 가능성을 판정하고, 판매자에게 보낼 환불 요구문과 1372 소비자상담센터 피해구제 신청서 초안, 청약철회 기한 D-day 추적까지 만들어 드려요. 법률 자문 아님.">
+<style>
+/* ──────────────────────────────────────────────────────────────
+   환불 판정소 v0.1.0
+   단일 정적 HTML · 외부 의존성 0 · 로그인 0 · 모든 계산은 이 브라우저 안에서
+   전자상거래법 청약철회 원칙 · 소비자분쟁해결기준 기반 (법률 자문 아님)
+   ────────────────────────────────────────────────────────────── */
+:root{
+  --paper:#F4EEE0;
+  --paper-soft:#FAF5EA;
+  --surface:#FFFDF6;
+  --surface-warm:#FBF6EA;
+  --fill:#F1E8D5;
+  --fill-strong:#E9DEC7;
+  --ink:#1B2A20;
+  --ink-soft:#465548;
+  --ink-mute:#6E7A6C;
+  --ink-faint:#9AA394;
+  --forest:#1F5A3A;
+  --forest-deep:#143E28;
+  --forest-mid:#2E7350;
+  --forest-soft:#E2EEE2;
+  --forest-wash:#EFF6EC;
+  --amber:#B8740F;
+  --amber-deep:#8A5508;
+  --amber-soft:#FBEFD2;
+  --amber-wash:#FDF6E4;
+  --rust:#A34A30;
+  --rust-deep:#7E3420;
+  --rust-soft:#F7E4DA;
+  --cream:#FFF8EA;
+  --shadow-card:0 34px 84px -52px rgba(27,42,32,.42), 0 1px 0 rgba(255,255,255,.8) inset;
+  --shadow-soft:0 16px 38px -26px rgba(27,42,32,.30);
+  --font-sans:"Pretendard Variable","Pretendard","Noto Sans KR","Noto Sans CJK KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --font-serif:"Noto Serif KR","Noto Serif CJK KR","AppleMyungjo","Nanum Myeongjo","Batang",Georgia,serif;
+}
+*,*::before,*::after{box-sizing:border-box;}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;}
+body{
+  margin:0;
+  font-family:var(--font-sans);
+  font-size:17px;
+  line-height:1.62;
+  color:var(--ink);
+  background:
+    radial-gradient(1100px 640px at 88% -8%, #FFF9EB 0%, rgba(255,249,235,0) 62%),
+    radial-gradient(900px 720px at -10% 30%, #EEF4E6 0%, rgba(238,244,230,0) 58%),
+    var(--paper);
+  -webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+}
+body::before{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.045;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.86' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='.7'/%3E%3C/svg%3E");
+}
+button,input,textarea{font:inherit;color:inherit;}
+button{cursor:pointer;}
+a{color:inherit;}
+[hidden]{display:none !important;}
+::selection{background:#F4D595;color:var(--ink);}
+:focus-visible{outline:2.5px solid var(--forest);outline-offset:3px;border-radius:10px;}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;}
+.skip-link{position:absolute;left:16px;top:-60px;z-index:200;background:var(--ink);color:var(--cream);padding:10px 16px;border-radius:999px;font-size:14px;text-decoration:none;transition:top .2s;}
+.skip-link:focus{top:12px;}
+#app{position:relative;z-index:1;}
+#print-view{display:none;}
+.wrap{width:min(1180px, calc(100% - 48px));margin-inline:auto;}
+
+/* ── 버튼 ─────────────────────────────────────────────── */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  border:0;border-radius:999px;background:transparent;
+  font-weight:800;line-height:1.3;letter-spacing:-0.01em;
+  transition:background .2s ease,color .2s ease,transform .18s ease,box-shadow .2s ease;
+  white-space:nowrap;min-height:52px;
+}
+.btn:active{transform:translateY(1px);}
+.btn-primary{
+  background:var(--forest);color:var(--cream);font-size:17px;padding:16px 30px;font-weight:800;
+  box-shadow:0 20px 36px -20px rgba(31,90,58,.7);
+}
+.btn-primary:hover{background:var(--forest-deep);}
+.btn-primary:disabled{opacity:.38;box-shadow:none;cursor:not-allowed;}
+.btn-soft{
+  background:var(--fill);color:var(--ink);font-size:16px;padding:15px 24px;font-weight:800;
+  box-shadow:0 12px 26px -22px rgba(27,42,32,.4);
+}
+.btn-soft:hover{background:var(--forest-soft);}
+.btn-soft.is-saved{background:var(--forest-soft);color:var(--forest-deep);box-shadow:none;}
+.btn-text{color:var(--ink-soft);font-size:15px;padding:12px 16px;font-weight:700;min-height:46px;}
+.btn-text:hover{background:rgba(255,253,246,.8);color:var(--ink);}
+.btn-small{min-height:46px;font-size:14.5px;padding:12px 18px;}
+.btn-danger{color:var(--rust);}
+.btn-danger:hover{background:var(--rust-soft);color:var(--rust-deep);}
+.btn-danger.is-armed{background:var(--rust);color:var(--cream);}
+
+/* ── 상단 바 ──────────────────────────────────────────── */
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:26px 0 4px;}
+.brand{display:inline-flex;align-items:center;gap:12px;text-decoration:none;}
+.brand-mark{
+  width:46px;height:46px;border-radius:50%;background:var(--forest);color:var(--cream);
+  display:grid;place-items:center;font-family:var(--font-serif);font-size:23px;font-weight:800;
+  box-shadow:0 14px 26px -16px rgba(31,90,58,.8);flex:none;
+}
+.brand-text{display:flex;flex-direction:column;line-height:1.15;}
+.brand-text strong{font-family:var(--font-serif);font-size:21px;letter-spacing:-0.035em;font-weight:800;}
+.brand-text em{font-style:normal;font-size:12.5px;color:var(--ink-mute);font-weight:600;letter-spacing:.01em;margin-top:2px;}
+.nav-pill{
+  display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:11px 20px;border:0;border-radius:999px;
+  background:#FFFDF6;color:var(--ink);font-size:15px;font-weight:800;box-shadow:var(--shadow-soft);
+  transition:background .2s ease;
+}
+.nav-pill:hover{background:var(--forest-soft);}
+.nav-count{
+  display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 7px;border-radius:999px;
+  background:var(--forest);color:var(--cream);font-size:12.5px;font-weight:800;
+}
+.nav-count.is-zero{background:var(--fill-strong);color:var(--ink-mute);}
+
+/* ── 히어로 ───────────────────────────────────────────── */
+.hero{padding:54px 0 40px;}
+.kicker{
+  display:inline-flex;align-items:center;gap:8px;margin:0;font-size:13.5px;font-weight:800;color:var(--forest);
+  letter-spacing:.08em;
+}
+.kicker::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--amber);display:inline-block;}
+.hero h1{
+  margin:16px 0 0;font-family:var(--font-serif);font-weight:800;
+  font-size:clamp(46px,6.4vw,80px);line-height:1.1;letter-spacing:-0.05em;word-break:keep-all;
+}
+.hero h1 .hl{
+  color:var(--forest-deep);
+  background:linear-gradient(transparent 64%, #F3D48A 64%, #F3D48A 92%, transparent 92%);
+  padding:0 2px;
+}
+.hero-sub{margin:24px 0 0;max-width:640px;font-size:19px;line-height:1.62;color:var(--ink-soft);word-break:keep-all;}
+.hero-sub strong{color:var(--ink);font-weight:800;white-space:nowrap;}
+.hero-chips{list-style:none;display:flex;flex-wrap:wrap;gap:8px;margin:26px 0 0;padding:0;}
+.hero-chips li{
+  display:inline-flex;align-items:center;gap:7px;padding:8px 15px;border-radius:999px;background:#FFFDF6;
+  font-size:13.5px;font-weight:700;color:var(--ink-soft);box-shadow:0 10px 24px -20px rgba(27,42,32,.4);
+}
+.hero-chips li b{color:var(--forest);font-weight:800;}
+
+/* ── 판정 위저드 ──────────────────────────────────────── */
+.panel{background:var(--surface);border-radius:36px;padding:clamp(26px,4vw,52px);box-shadow:var(--shadow-card);}
+.steps{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 0 30px;padding:2px 2px 4px;list-style:none;}
+.steps::-webkit-scrollbar{display:none;}
+.step-btn{
+  flex:none;display:inline-flex;align-items:center;gap:7px;min-height:42px;padding:9px 16px;border:0;border-radius:999px;
+  background:transparent;color:var(--ink-mute);font-size:14px;font-weight:800;letter-spacing:-0.01em;white-space:nowrap;
+  transition:background .2s ease,color .2s ease;
+}
+.step-btn .step-dot{width:7px;height:7px;border-radius:50%;background:var(--fill-strong);flex:none;}
+.step-btn.is-done{color:var(--forest-deep);background:var(--forest-soft);}
+.step-btn.is-done .step-dot{background:var(--forest);}
+.step-btn.is-active{color:var(--cream);background:var(--forest);}
+.step-btn.is-active .step-dot{background:#F3D48A;}
+.step-btn:disabled:not(.is-active){opacity:.45;cursor:default;}
+.q{animation:rise .32s ease both;}
+@keyframes rise{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+.q-title{margin:0;font-family:var(--font-serif);font-size:clamp(27px,3.2vw,38px);font-weight:800;letter-spacing:-0.04em;line-height:1.24;word-break:keep-all;}
+.q-sub{margin:10px 0 24px;font-size:15.5px;color:var(--ink-mute);word-break:keep-all;}
+.q-sub.sm{font-size:14px;margin:8px 0 0;}
+.opts{display:grid;gap:12px;}
+.opts-3{grid-template-columns:repeat(3,minmax(0,1fr));}
+.opts-2{grid-template-columns:repeat(2,minmax(0,1fr));}
+.opt{
+  display:flex;align-items:center;gap:14px;text-align:left;width:100%;min-height:94px;padding:18px 20px;
+  border:0;border-radius:24px;background:var(--fill);color:var(--ink);
+  transition:background .2s ease,transform .18s ease,box-shadow .2s ease;
+}
+.opt:hover{background:var(--fill-strong);transform:translateY(-2px);}
+.opt[aria-checked="true"]{background:var(--forest-soft);box-shadow:0 0 0 2.5px var(--forest) inset;}
+.opt-emoji{
+  flex:none;width:48px;height:48px;border-radius:50%;background:#FFFDF6;display:grid;place-items:center;
+  font-size:24px;line-height:1;
+}
+.opt[aria-checked="true"] .opt-emoji{background:var(--forest);}
+.opt-text{display:flex;flex-direction:column;min-width:0;}
+.opt-label{font-size:18px;font-weight:800;letter-spacing:-0.02em;line-height:1.32;word-break:keep-all;}
+.opt-hint{font-size:13.5px;color:var(--ink-mute);margin-top:3px;line-height:1.4;word-break:keep-all;}
+
+/* 날짜 단계 */
+.date-row{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-end;}
+.date-field{display:flex;flex-direction:column;gap:8px;}
+.field-cap{font-size:13px;font-weight:800;color:var(--ink-mute);letter-spacing:.01em;}
+#dateInput,.date-input-alt{
+  appearance:none;-webkit-appearance:none;border:0;border-radius:20px;background:var(--fill);
+  min-height:64px;padding:14px 20px;font-size:21px;font-weight:800;letter-spacing:-0.01em;color:var(--ink);
+  min-width:250px;font-variant-numeric:tabular-nums;
+}
+#dateInput:hover,.date-input-alt:hover{background:var(--fill-strong);}
+.chip-row{display:flex;flex-wrap:wrap;gap:8px;}
+.chip{
+  min-height:46px;padding:10px 17px;border:0;border-radius:999px;background:var(--fill);color:var(--ink-soft);
+  font-size:14.5px;font-weight:800;transition:background .2s ease,color .2s ease;
+}
+.chip:hover{background:var(--forest-soft);color:var(--forest-deep);}
+.chip[aria-pressed="true"]{background:var(--forest);color:var(--cream);}
+.date-feedback{margin-top:18px;min-height:26px;font-size:15.5px;font-weight:800;color:var(--forest-deep);}
+.date-feedback.is-warn{color:var(--amber-deep);}
+.use-date-wrap{margin-top:22px;display:flex;flex-direction:column;gap:8px;}
+.wizard-foot{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:30px;flex-wrap:wrap;}
+.foot-hint{font-size:14px;color:var(--ink-mute);font-weight:600;}
+
+/* ── 판정 결과 ────────────────────────────────────────── */
+.result{margin-top:34px;}
+.verdict-card{
+  border-radius:38px;padding:clamp(28px,4.2vw,54px);box-shadow:var(--shadow-card);
+  background:linear-gradient(140deg, var(--vc-wash, #E9F1E4) 0%, var(--surface) 64%);
+  --vc:var(--forest);--vc-deep:var(--forest-deep);--vc-soft:var(--forest-soft);--vc-wash:var(--forest-wash);
+}
+.verdict-card.v-likely{--vc:var(--forest);--vc-deep:var(--forest-deep);--vc-soft:var(--forest-soft);--vc-wash:#E6F0E1;}
+.verdict-card.v-conditional{--vc:var(--amber);--vc-deep:var(--amber-deep);--vc-soft:var(--amber-soft);--vc-wash:#FBEFD2;}
+.verdict-card.v-hard{--vc:var(--rust);--vc-deep:var(--rust-deep);--vc-soft:var(--rust-soft);--vc-wash:#F6E6DC;}
+.verdict-top{display:flex;align-items:center;flex-wrap:wrap;gap:16px;}
+.verdict-kicker{font-size:13.5px;font-weight:800;color:var(--ink-mute);letter-spacing:.06em;}
+.verdict-stamp{
+  display:inline-block;font-family:var(--font-serif);font-weight:800;font-size:clamp(30px,3.6vw,42px);line-height:1.1;
+  letter-spacing:-0.02em;padding:5px 20px 7px;border:3px solid var(--vc);border-radius:18px;color:var(--vc-deep);
+  transform:rotate(-2.5deg);background:rgba(255,253,246,.6);
+}
+.verdict-card h2{
+  margin:20px 0 12px;font-family:var(--font-serif);font-weight:800;letter-spacing:-0.04em;line-height:1.2;
+  font-size:clamp(30px,4.2vw,50px);word-break:keep-all;color:var(--ink);
+}
+.verdict-summary{margin:0;max-width:800px;font-size:18.5px;line-height:1.66;color:var(--ink-soft);word-break:keep-all;}
+.verdict-summary strong{color:var(--ink);font-weight:800;}
+.picked-line{margin:18px 0 0;font-size:14px;font-weight:700;color:var(--ink-mute);}
+.verdict-meta{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px;}
+.meta-item{
+  display:flex;flex-direction:column;gap:2px;padding:17px 24px;border-radius:24px;background:rgba(255,253,246,.82);
+  min-width:200px;box-shadow:0 12px 30px -24px rgba(27,42,32,.35);
+}
+.meta-label{font-size:12.5px;font-weight:800;color:var(--ink-mute);letter-spacing:.04em;}
+.meta-item strong{font-family:var(--font-serif);font-size:26px;font-weight:800;letter-spacing:-0.03em;line-height:1.25;font-variant-numeric:tabular-nums;}
+.meta-item span:last-child{font-size:13px;color:var(--ink-mute);font-weight:600;}
+.meta-item.dday strong{color:var(--vc-deep);}
+.verdict-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:30px;align-items:center;}
+
+.basis-wrap{margin-top:40px;display:grid;gap:34px;}
+.sec-title{margin:0 0 4px;font-family:var(--font-serif);font-size:clamp(24px,2.8vw,32px);font-weight:800;letter-spacing:-0.035em;}
+.basis-list{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:10px;}
+.basis{background:var(--surface-warm);border-radius:24px;padding:20px 24px;}
+.basis-tag{
+  display:inline-block;padding:5px 12px;border-radius:999px;font-size:12.5px;font-weight:800;letter-spacing:.01em;
+  background:var(--forest-soft);color:var(--forest-deep);margin-bottom:8px;
+}
+.basis.is-soft .basis-tag{background:var(--amber-soft);color:var(--amber-deep);}
+.basis h4{margin:0 0 4px;font-size:17.5px;font-weight:800;letter-spacing:-0.02em;line-height:1.4;word-break:keep-all;}
+.basis p{margin:0;font-size:15.5px;line-height:1.64;color:var(--ink-soft);word-break:keep-all;}
+.next-steps{margin-top:0;}
+.next-list{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:2px;}
+.next-list li{display:flex;gap:14px;align-items:flex-start;padding:12px 0;font-size:16.5px;line-height:1.56;color:var(--ink-soft);word-break:keep-all;}
+.next-num{
+  flex:none;width:30px;height:30px;border-radius:50%;background:var(--forest);color:var(--cream);
+  display:grid;place-items:center;font-size:14px;font-weight:800;margin-top:1px;
+}
+.disclaimer{
+  margin:28px 0 0;padding:18px 24px;border-radius:22px;background:var(--fill);font-size:13.5px;line-height:1.66;
+  color:var(--ink-soft);word-break:keep-all;
+}
+.disclaimer strong{color:var(--ink);font-weight:800;}
+.result-restart{margin-top:22px;display:flex;justify-content:center;}
+
+/* ── 도구 (요구문 · 1372 초안) ────────────────────────── */
+.tools{margin-top:48px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;align-items:start;}
+.tool-card{background:var(--surface);border-radius:34px;padding:clamp(24px,3vw,38px);box-shadow:var(--shadow-card);}
+.tool-kicker{margin:0;font-size:13px;font-weight:800;color:var(--forest);letter-spacing:.06em;}
+.tool-card h2{margin:8px 0 8px;font-family:var(--font-serif);font-size:clamp(26px,2.6vw,34px);font-weight:800;letter-spacing:-0.035em;line-height:1.25;word-break:keep-all;}
+.tool-sub{margin:0 0 20px;font-size:14.5px;color:var(--ink-mute);word-break:keep-all;}
+.field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+.field{display:flex;flex-direction:column;gap:6px;}
+.field label{font-size:12.5px;font-weight:800;color:var(--ink-mute);letter-spacing:.01em;}
+.field input{
+  border:0;border-radius:16px;background:var(--fill);padding:13px 16px;min-height:50px;font-size:16px;font-weight:600;
+  width:100%;min-width:0;
+}
+.field input::placeholder{color:var(--ink-faint);font-weight:500;}
+.field input:hover{background:var(--fill-strong);}
+.doc-box{
+  margin:18px 0 0;padding:22px 24px;border-radius:22px;background:var(--surface-warm);white-space:pre-wrap;
+  font-size:14.8px;line-height:1.74;color:var(--ink);word-break:keep-all;overflow-wrap:anywhere;
+}
+.tool-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px;}
+.copy-status{font-size:14px;font-weight:800;color:var(--forest-deep);}
+.checklist{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:2px;}
+.checklist li{display:flex;gap:12px;align-items:flex-start;padding:9px 0;font-size:15.2px;line-height:1.5;color:var(--ink-soft);}
+.checklist input[type="checkbox"]{width:22px;height:22px;accent-color:var(--forest);flex:none;margin:2px 0 0;cursor:pointer;}
+.checklist label{cursor:pointer;display:flex;gap:12px;align-items:flex-start;width:100%;}
+.checklist input:checked + span{color:var(--ink-mute);text-decoration:line-through;text-decoration-color:rgba(110,122,108,.6);}
+.checklist-cap{font-size:13px;font-weight:800;color:var(--ink-mute);margin:20px 0 0;letter-spacing:.02em;}
+
+/* ── 사건함 · D-day 추적기 ────────────────────────────── */
+.cases{margin-top:76px;padding-bottom:8px;}
+.cases-head{max-width:720px;}
+.cases-head h2{margin:8px 0 8px;font-family:var(--font-serif);font-size:clamp(32px,4vw,46px);font-weight:800;letter-spacing:-0.04em;line-height:1.15;}
+.cases-head p{margin:0;font-size:16.5px;color:var(--ink-soft);word-break:keep-all;}
+.case-list{display:grid;gap:16px;margin-top:24px;}
+.case-card > *{min-width:0;}
+.case-card{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;gap:26px;align-items:start;
+  background:var(--surface);border-radius:32px;padding:clamp(22px,3vw,34px);box-shadow:var(--shadow-card);
+}
+.verdict-pill{
+  display:inline-flex;align-items:center;padding:5px 14px;border-radius:999px;font-size:13px;font-weight:800;letter-spacing:.01em;
+  background:var(--forest-soft);color:var(--forest-deep);
+}
+.verdict-pill.p-conditional{background:var(--amber-soft);color:var(--amber-deep);}
+.verdict-pill.p-hard{background:var(--rust-soft);color:var(--rust-deep);}
+.case-title{margin:10px 0 4px;font-family:var(--font-serif);font-size:25px;font-weight:800;letter-spacing:-0.035em;line-height:1.3;word-break:keep-all;}
+.case-sub{margin:0;font-size:14.5px;color:var(--ink-mute);word-break:keep-all;}
+.case-deadline-row{display:flex;flex-wrap:wrap;gap:22px;align-items:flex-end;margin-top:18px;}
+.case-dday{display:flex;flex-direction:column;gap:0;}
+.case-dday .cap{font-size:12.5px;font-weight:800;color:var(--ink-mute);letter-spacing:.04em;}
+.case-dday strong{font-family:var(--font-serif);font-size:42px;font-weight:800;letter-spacing:-0.04em;line-height:1.12;font-variant-numeric:tabular-nums;color:var(--forest-deep);}
+.case-dday.is-today strong{color:var(--amber-deep);}
+.case-dday.is-passed strong{color:var(--rust-deep);}
+.case-dday.is-none strong{font-size:26px;color:var(--ink-mute);padding-top:10px;}
+.case-deadline-text{font-size:14.5px;color:var(--ink-soft);font-weight:700;padding-bottom:8px;}
+.case-deadline-text span{display:block;font-weight:600;color:var(--ink-mute);font-size:13px;margin-top:2px;}
+.stepper{display:flex;gap:6px;margin-top:20px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px;}
+.stepper::-webkit-scrollbar{display:none;}
+.stage{
+  flex:none;min-height:44px;padding:10px 16px;border:0;border-radius:999px;background:var(--fill);color:var(--ink-mute);
+  font-size:14px;font-weight:800;white-space:nowrap;transition:background .2s ease,color .2s ease;
+}
+.stage:hover{background:var(--fill-strong);}
+.stage.is-done{background:var(--forest-soft);color:var(--forest-deep);}
+.stage.is-on{background:var(--forest);color:var(--cream);}
+.case-hint{margin:14px 0 0;font-size:14px;color:var(--ink-mute);font-weight:600;word-break:keep-all;}
+.case-actions{display:flex;flex-direction:column;gap:8px;min-width:186px;}
+.case-actions .btn{width:100%;justify-content:center;}
+.empty{
+  margin-top:24px;padding:36px 28px;border-radius:28px;background:var(--fill);text-align:center;
+  font-size:15.5px;color:var(--ink-mute);line-height:1.66;word-break:keep-all;
+}
+.empty b{display:block;font-family:var(--font-serif);font-size:22px;color:var(--ink);letter-spacing:-0.03em;margin-bottom:6px;font-weight:800;}
+
+/* ── 푸터 · 토스트 ────────────────────────────────────── */
+.foot{margin-top:84px;padding:36px 0 60px;}
+.foot-inner{display:flex;flex-wrap:wrap;justify-content:space-between;gap:20px;align-items:flex-start;}
+.foot-brand{display:flex;align-items:center;gap:10px;font-family:var(--font-serif);font-weight:800;font-size:18px;letter-spacing:-0.03em;}
+.foot-brand .brand-mark{width:34px;height:34px;font-size:17px;}
+.foot p{margin:0;max-width:720px;font-size:13px;line-height:1.66;color:var(--ink-mute);word-break:keep-all;}
+.toast{
+  position:fixed;left:50%;bottom:28px;transform:translate(-50%,16px);z-index:120;max-width:calc(100% - 32px);
+  background:var(--ink);color:var(--cream);padding:14px 24px;border-radius:999px;font-size:14.5px;font-weight:700;
+  box-shadow:0 22px 48px -20px rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .25s ease,transform .25s ease;
+  text-align:center;
+}
+.toast.is-show{opacity:1;transform:translate(-50%,0);}
+
+/* ── 반응형 ───────────────────────────────────────────── */
+@media (max-width: 980px){
+  .tools{grid-template-columns:minmax(0,1fr);}
+}
+@media (max-width: 760px){
+  .wrap{width:calc(100% - 28px);}
+  .topbar{padding-top:18px;}
+  .brand-text em{display:none;}
+  .hero{padding:36px 0 28px;}
+  .hero-sub{font-size:17px;margin-top:18px;}
+  .hero-chips{gap:6px;margin-top:20px;}
+  .hero-chips li{font-size:12.5px;padding:7px 12px;}
+  .panel{border-radius:28px;padding:22px 18px 26px;}
+  .steps{margin-bottom:22px;}
+  .step-btn{font-size:13px;padding:8px 12px;gap:5px;}
+  .step-dot{width:6px;height:6px;}
+  .opts-3,.opts-2{grid-template-columns:1fr;}
+  .opt{min-height:78px;padding:14px 16px;border-radius:20px;}
+  .opt-label{font-size:17px;}
+  .opt-emoji{width:42px;height:42px;font-size:21px;}
+  #dateInput,.date-input-alt{min-width:0;width:100%;font-size:19px;min-height:60px;}
+  .date-field{width:100%;}
+  .verdict-card{border-radius:30px;padding:26px 20px 28px;}
+  .verdict-summary{font-size:16.5px;}
+  .meta-item{flex:1 1 150px;min-width:0;padding:14px 18px;}
+  .meta-item strong{font-size:22px;}
+  .verdict-actions .btn{flex:1 1 auto;}
+  .tool-card{border-radius:28px;padding:22px 18px 24px;}
+  .field-grid{grid-template-columns:1fr;}
+  .doc-box{padding:18px;font-size:14.2px;}
+  .case-card{grid-template-columns:minmax(0,1fr);gap:18px;border-radius:28px;padding:22px 18px;}
+  .case-actions{flex-direction:row;flex-wrap:wrap;min-width:0;}
+  .case-actions .btn{flex:1 1 140px;width:auto;}
+  .case-dday strong{font-size:36px;}
+  .cases{margin-top:56px;}
+  .foot{margin-top:60px;padding-bottom:44px;}
+}
+
+/* ── A4 인쇄용 증거 요약 ─────────────────────────────── */
+@media print{
+  @page{size:A4;margin:15mm 14mm;}
+  html,body{background:#fff !important;}
+  body{font-size:10.5pt;line-height:1.55;color:#111;}
+  body::before{display:none;}
+  #app,.skip-link,.toast{display:none !important;}
+  #print-view{display:block !important;padding:2mm 1mm;}
+  .p-head{padding-bottom:8px;border-bottom:1.5pt solid #111;margin-bottom:10pt;}
+  .p-kicker{margin:0;font-size:8.5pt;letter-spacing:.08em;color:#555;font-weight:700;}
+  .p-title{margin:4pt 0 2pt;font-family:var(--font-serif);font-size:20pt;font-weight:800;letter-spacing:-0.03em;line-height:1.25;}
+  .p-meta{margin:0;font-size:9pt;color:#444;}
+  .p-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4pt 10pt;margin:10pt 0 4pt;}
+  .p-grid div{display:flex;flex-direction:column;font-size:9.2pt;}
+  .p-grid span{color:#666;font-size:8pt;}
+  .p-grid strong{font-weight:700;}
+  .p-section{margin-top:11pt;page-break-inside:avoid;}
+  .p-section h2{font-family:var(--font-serif);font-size:12pt;font-weight:800;margin:0 0 4pt;padding-bottom:2pt;border-bottom:.6pt solid #999;}
+  .p-verdict{margin:0 0 3pt;font-size:11pt;font-weight:800;}
+  .p-section p{margin:0 0 3pt;}
+  .p-section ol,.p-section ul{margin:0;padding-left:14pt;}
+  .p-section ul.p-ck{list-style:none;padding-left:0;}
+  .p-section li{margin:0 0 2.5pt;}
+  .p-doc{margin:0;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;font-family:var(--font-sans);font-size:9pt;line-height:1.55;background:#f7f7f4;padding:7pt 9pt;border-radius:4pt;}
+  .p-foot{margin-top:12pt;padding-top:6pt;border-top:.6pt solid #999;font-size:7.8pt;color:#555;line-height:1.5;}
+}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#wizard">본문으로 건너뛰기</a>
+<div id="app">
+  <header class="topbar wrap">
+    <a class="brand" href="#top" aria-label="환불 판정소 처음으로">
+      <span class="brand-mark" aria-hidden="true">환</span>
+      <span class="brand-text"><strong>환불 판정소</strong><em>이거, 환불 될까요?</em></span>
+    </a>
+    <nav aria-label="바로가기">
+      <button type="button" class="nav-pill" id="navCases">사건함 <span class="nav-count is-zero" id="caseCount">0</span></button>
+    </nav>
+  </header>
+
+  <section class="hero wrap" id="top">
+    <p class="kicker">전자상거래법 · 소비자분쟁해결기준 기준</p>
+    <h1>이거, <span class="hl">환불</span> 될까요?</h1>
+    <p class="hero-sub">구매 유형과 사유만 고르면 1분 안에 환불 가능성을 판정해 드려요. 판정에서 끝내지 않고 <strong>판매자에게 보낼 요구문</strong>, <strong>1372 피해구제 신청서 초안</strong>, <strong>청약철회 기한 D-day</strong>까지 한 번에 챙겨요.</p>
+    <ul class="hero-chips" aria-label="제공 기능">
+      <li><b>1분</b> 가능성 판정</li>
+      <li><b>요구문</b> 원클릭 복사</li>
+      <li><b>1372</b> 신청서 초안</li>
+      <li><b>D-day</b> 진행 추적</li>
+      <li><b>A4</b> 증거 요약 인쇄</li>
+    </ul>
+  </section>
+
+  <main class="wrap">
+    <!-- ── 1분 판정 위저드 ── -->
+    <section id="wizard" class="panel wizard" aria-labelledby="wizardTitle">
+      <h2 class="sr-only" id="wizardTitle">환불 가능성 1분 판정</h2>
+      <ol class="steps" id="stepBar" aria-label="판정 단계">
+        <li><button type="button" class="step-btn" data-go="1"><span class="step-dot" aria-hidden="true"></span>구매 유형</button></li>
+        <li><button type="button" class="step-btn" data-go="2"><span class="step-dot" aria-hidden="true"></span>사유</button></li>
+        <li><button type="button" class="step-btn" data-go="3"><span class="step-dot" aria-hidden="true"></span>날짜</button></li>
+        <li><button type="button" class="step-btn" data-go="4"><span class="step-dot" aria-hidden="true"></span>개봉·사용</button></li>
+      </ol>
+
+      <div class="q" data-step="1">
+        <h2 class="q-title">어떻게 산 물건인가요?</h2>
+        <p class="q-sub">거래 유형에 따라 적용되는 기준이 달라져요.</p>
+        <div class="opts opts-3" id="typeOpts" role="radiogroup" aria-label="구매 유형"></div>
+      </div>
+
+      <div class="q" data-step="2" hidden>
+        <h2 class="q-title">왜 환불하고 싶으세요?</h2>
+        <p class="q-sub">가장 가까운 이유 하나를 골라 주세요.</p>
+        <div class="opts opts-2" id="reasonOpts" role="radiogroup" aria-label="환불 사유"></div>
+        <div class="wizard-foot">
+          <button type="button" class="btn btn-text" data-back>← 이전</button>
+          <span class="foot-hint">이유는 하나만 고르면 돼요</span>
+        </div>
+      </div>
+
+      <div class="q" data-step="3" hidden>
+        <h2 class="q-title" id="dateTitle">언제 받았어요?</h2>
+        <p class="q-sub" id="dateSub">받은 날(또는 결제한 날)을 알려 주세요. 기한 D-day를 계산해 드려요.</p>
+        <div class="date-row">
+          <div class="date-field">
+            <label class="field-cap" id="dateCap" for="dateInput">받은 날</label>
+            <input type="date" id="dateInput" aria-describedby="dateFeedback">
+          </div>
+          <div class="chip-row" id="dateChips" role="group" aria-label="빠른 날짜 선택"></div>
+        </div>
+        <p class="date-feedback" id="dateFeedback" aria-live="polite"></p>
+        <div class="use-date-wrap" id="useDateWrap" hidden>
+          <label class="field-cap" for="useDateInput">출발·입실일 (선택)</label>
+          <input type="date" id="useDateInput" class="date-input-alt">
+          <p class="q-sub sm">항공·숙박은 출발·입실일을 기준으로 취소 수수료 구간이 정해져요.</p>
+        </div>
+        <div class="wizard-foot">
+          <button type="button" class="btn btn-text" data-back>← 이전</button>
+          <button type="button" class="btn btn-primary" id="dateNext" disabled>다음</button>
+        </div>
+      </div>
+
+      <div class="q" data-step="4" hidden>
+        <h2 class="q-title">지금 어떤 상태인가요?</h2>
+        <p class="q-sub" id="usageSub">개봉·사용 여부에 따라 판정이 달라져요.</p>
+        <div class="opts opts-3" id="usageOpts" role="radiogroup" aria-label="개봉·사용 여부"></div>
+        <div class="wizard-foot">
+          <button type="button" class="btn btn-text" data-back>← 이전</button>
+          <span class="foot-hint">하나를 고르면 바로 판정해 드려요</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── 판정 결과 ── -->
+    <section id="result" class="result" hidden aria-labelledby="verdictHeadline">
+      <div class="verdict-card" id="verdictCard">
+        <div class="verdict-top">
+          <span class="verdict-kicker">환불 가능성 판정</span>
+          <span class="verdict-stamp" id="verdictWord">유력</span>
+        </div>
+        <h2 id="verdictHeadline" tabindex="-1">7일 안이고 아직 안 열었으니 청약철회할 수 있어요</h2>
+        <p class="verdict-summary" id="verdictSummary"></p>
+        <p class="picked-line" id="pickedLine"></p>
+        <div class="verdict-meta">
+          <div class="meta-item">
+            <span class="meta-label">청약철회 기한</span>
+            <strong id="deadlineDate">—</strong>
+            <span id="deadlineLabel"></span>
+          </div>
+          <div class="meta-item dday" id="ddayItem">
+            <span class="meta-label">남은 기간</span>
+            <strong id="ddayValue">—</strong>
+            <span id="ddaySub"></span>
+          </div>
+        </div>
+        <div class="verdict-actions">
+          <button type="button" class="btn btn-primary" id="trackBtn">이 사건 추적하기</button>
+          <button type="button" class="btn btn-soft" id="toDemandBtn">요구문 보기</button>
+          <button type="button" class="btn btn-soft" id="toDraftBtn">1372 초안 보기</button>
+        </div>
+      </div>
+
+      <div class="basis-wrap">
+        <div>
+          <h3 class="sec-title">이렇게 판정한 이유</h3>
+          <ul class="basis-list" id="basisList"></ul>
+        </div>
+        <div class="next-steps">
+          <h3 class="sec-title">다음에 할 일</h3>
+          <ol class="next-list" id="nextList"></ol>
+        </div>
+      </div>
+
+      <p class="disclaimer" id="resultDisclaimer"><strong>법률 자문이 아닙니다.</strong> 이 판정은 전자상거래 등에서의 소비자보호에 관한 법률과 공정거래위원회 「소비자분쟁해결기준」의 일반 원칙을 바탕으로 한 안내예요. 실제 결과는 계약 조건·증빙·사업자 약관에 따라 달라질 수 있어요.</p>
+      <div class="result-restart">
+        <button type="button" class="btn btn-soft" id="restartBtn">다른 조건으로 다시 판정하기</button>
+      </div>
+    </section>
+
+    <!-- ── 도구: 요구문 · 1372 초안 ── -->
+    <section id="tools" class="tools" hidden aria-label="요구문과 1372 신청서 초안">
+      <article class="tool-card" id="demand">
+        <p class="tool-kicker">판매자에게 보낼</p>
+        <h2>환불 요구문</h2>
+        <p class="tool-sub">판매처·상품명을 넣으면 바로 문장이 바뀌어요. 복사해서 문자·이메일·채팅으로 보내세요.</p>
+        <div class="field-grid">
+          <div class="field"><label for="fSeller">판매처</label><input id="fSeller" type="text" placeholder="예: OO스토어" autocomplete="off"></div>
+          <div class="field"><label for="fProduct">상품·서비스명</label><input id="fProduct" type="text" placeholder="예: 무선 이어폰" autocomplete="off"></div>
+          <div class="field"><label for="fOrder">주문번호</label><input id="fOrder" type="text" placeholder="예: 20261228-0001" autocomplete="off"></div>
+          <div class="field"><label for="fAmount">결제 금액</label><input id="fAmount" type="text" placeholder="예: 39,000원" autocomplete="off"></div>
+        </div>
+        <pre class="doc-box" id="demandText" tabindex="0" aria-label="환불 요구문"></pre>
+        <div class="tool-actions">
+          <button type="button" class="btn btn-primary btn-small" id="copyDemand">요구문 복사</button>
+          <span class="copy-status" id="copyDemandStatus" role="status"></span>
+        </div>
+      </article>
+
+      <article class="tool-card" id="draft1372">
+        <p class="tool-kicker">거절당했을 때</p>
+        <h2>1372 피해구제 신청서 초안</h2>
+        <p class="tool-sub">1372 소비자상담센터에 상담·피해구제를 신청할 때 그대로 붙여 넣을 수 있어요.</p>
+        <pre class="doc-box" id="draftText" tabindex="0" aria-label="1372 피해구제 신청서 초안"></pre>
+        <div class="tool-actions">
+          <button type="button" class="btn btn-primary btn-small" id="copyDraft">신청서 초안 복사</button>
+          <span class="copy-status" id="copyDraftStatus" role="status"></span>
+        </div>
+        <p class="checklist-cap">첨부 증빙 체크리스트 — 있는 것부터 체크해 두면 초안에 반영돼요</p>
+        <ul class="checklist" id="checklist"></ul>
+      </article>
+    </section>
+
+    <!-- ── 사건함 · D-day 추적기 ── -->
+    <section id="cases" class="cases" aria-labelledby="casesTitle">
+      <div class="cases-head">
+        <p class="kicker">D-day &amp; 진행 추적기</p>
+        <h2 id="casesTitle">사건함</h2>
+        <p>사건을 등록하면 청약철회 기한과 진행 단계를 이 브라우저에 자동으로 저장해 드려요. 로그인도 서버도 없어요.</p>
+      </div>
+      <div class="case-list" id="caseList" aria-live="polite"></div>
+      <div class="empty" id="caseEmpty">
+        <b>아직 추적 중인 사건이 없어요</b>
+        위에서 판정을 마치고 <strong>「이 사건 추적하기」</strong>를 누르면 기한 D-day와 진행 단계가 여기에 남아요.
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot wrap">
+    <div class="foot-inner">
+      <div class="foot-brand"><span class="brand-mark" aria-hidden="true">환</span>환불 판정소</div>
+      <p>법률 자문이 아닙니다. 전자상거래 등에서의 소비자보호에 관한 법률과 공정거래위원회 「소비자분쟁해결기준」의 일반 원칙을 바탕으로 한 참고 안내이며, 실제 분쟁은 거래 조건·증빙·사업자 약관에 따라 달라질 수 있어요. 상담은 국번 없이 <strong>1372</strong>(소비자상담센터)로 문의하세요. © 2026 zciop · MIT</p>
+    </div>
+  </footer>
+</div>
+
+<div id="print-view" aria-hidden="true"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ────────────────────────────
+     기본 데이터
+     ──────────────────────────── */
+  const TYPES = [
+    {id:'online',    emoji:'🛍️', label:'온라인 쇼핑몰',      hint:'쿠팡·무신사·네이버쇼핑 등', dateCap:'받은 날', dateSub:'상품을 배송받은 날을 알려 주세요. 수령일부터 7일이 청약철회 기한이에요.', dateTitle:'언제 받았어요?', usageGroup:'goods'},
+    {id:'digital',   emoji:'🎧', label:'디지털 콘텐츠·구독', hint:'OTT·음원·앱 구독·전자책·강의', dateCap:'결제한 날', dateSub:'결제(또는 이용 시작)한 날을 알려 주세요. 결제일부터 7일이 청약철회 기한이에요.', dateTitle:'언제 결제했어요?', usageGroup:'digital'},
+    {id:'membership',emoji:'🏋️', label:'헬스장·학원·회원권', hint:'피트니스·요가·어학원·이용권', dateCap:'결제·등록한 날', dateSub:'결제(등록)한 날을 알려 주세요. 이용 개시 전인지가 환급의 핵심이에요.', dateTitle:'언제 결제했어요?', usageGroup:'membership'},
+    {id:'secondhand',emoji:'🔁', label:'중고거래',           hint:'당근·번개장터 개인 간 거래', dateCap:'거래한 날', dateSub:'거래(수령)한 날을 알려 주세요. 개인 간 거래는 법정 기한이 따로 없어요.', dateTitle:'언제 거래했어요?', usageGroup:'goods'},
+    {id:'overseas',  emoji:'✈️', label:'해외직구',           hint:'알리·테무·아마존·직구몰', dateCap:'결제·수령한 날', dateSub:'결제(또는 수령)한 날을 알려 주세요. 해외몰 반품 기한을 확인해 드려요.', dateTitle:'언제 받았어요?', usageGroup:'goods'},
+    {id:'travel',    emoji:'🧳', label:'항공·숙박',          hint:'항공권·호텔·펜션 예약', dateCap:'결제한 날', dateSub:'결제한 날을 알려 주세요. 출발·입실일을 넣으면 그 날짜를 기준으로 계산해요.', dateTitle:'언제 결제했어요?', usageGroup:'travel'}
+  ];
+  const REASONS = [
+    {id:'mind',     emoji:'💭', label:'단순 변심',       hint:'마음이 바뀌었거나 필요 없어졌어요'},
+    {id:'defect',   emoji:'🔨', label:'하자·오배송',     hint:'파손·불량이거나 다른 상품이 왔어요'},
+    {id:'mismatch', emoji:'🔍', label:'광고와 다름',     hint:'상세페이지·광고와 실제가 달라요'},
+    {id:'autopay',  emoji:'🔁', label:'미사용 자동결제', hint:'정기결제가 됐는데 이번 건 안 썼어요'}
+  ];
+  const USAGE_GROUPS = {
+    goods: [
+      {id:'unused',  label:'아직 안 열었어요', hint:'미개봉 · 미사용'},
+      {id:'partial', label:'조금 써 봤어요',   hint:'시착 · 일부 사용'},
+      {id:'used',    label:'열어서 썼어요',    hint:'개봉 · 사용'}
+    ],
+    digital: [
+      {id:'unused',  label:'이번 건 안 썼어요', hint:'미이용 · 미시청'},
+      {id:'partial', label:'조금 이용했어요',   hint:'일부 기간 이용'},
+      {id:'used',    label:'다 이용했어요',     hint:'기간 내내 이용'}
+    ],
+    membership: [
+      {id:'unused',  label:'아직 시작 전이에요', hint:'이용·수강 개시 전'},
+      {id:'partial', label:'조금 이용했어요',   hint:'일부 이용 · 수강'},
+      {id:'used',    label:'거의 다 이용했어요', hint:'대부분 이용 · 수강'}
+    ],
+    travel: [
+      {id:'unused',  label:'아직 이용 전이에요', hint:'출발·입실 전'},
+      {id:'partial', label:'일부만 이용했어요', hint:'일부만 이용'},
+      {id:'used',    label:'다 이용했어요',     hint:'출발·입실 완료'}
+    ]
+  };
+  const STATUS = ['준비','요구 발송','답변 대기','1372 접수','완료'];
+  const STATUS_HINT = [
+    '요구문을 복사해 판매자에게 보내고, 보내면 「요구 발송」으로 바꿔 주세요.',
+    '답변을 기다리는 동안 「답변 대기」로 옮겨 두세요. 보낸 화면은 캡처해 두세요.',
+    '거절당하면 1372 초안으로 접수한 뒤 「1372 접수」로 바꿔 주세요.',
+    '1372 처리 결과를 기다리고 있어요. 연락이 오면 메모해 두세요.',
+    '사건이 마무리됐어요. 증거 요약을 인쇄해 보관해 두세요.'
+  ];
+  const VERDICT_LABEL = {likely:'유력', conditional:'조건부', hard:'어려움'};
+  const CHECKLIST = [
+    '주문 내역·결제 영수증(카드 승인 내역) 캡처',
+    '상품 사진 (하자·오배송이면 전체와 부분 근접 사진)',
+    '상품 상세페이지·광고 화면 캡처 (광고와 다름 주장 시)',
+    '판매자와의 대화·요구 발송·거절 답변 캡처',
+    '반품 배송 기록 (택배 접수증·운송장 번호)',
+    '계약서·이용약관·환불 규정 화면 캡처',
+    '진단서·수리 견적서 등 피해 증빙 (해당 시)'
+  ];
+
+  /* ────────────────────────────
+     근거 문구 사전
+     ──────────────────────────── */
+  const REF = {
+    eca17_7:   {k:'법령', title:'전자상거래법 제17조 제1항 — 청약철회 7일', body:'소비자는 계약 내용을 받은 날(재화는 배송받은 날)부터 7일 이내에 사유를 묻지 않고 청약철회를 할 수 있어요.'},
+    eca17_limit:{k:'법령', title:'전자상거래법 제17조 제2항 — 철회 제한 사유', body:'소비자 책임으로 재화가 훼손됐거나, 사용·일부 소비로 가치가 현저히 줄었거나, 복제 가능한 재화의 포장을 훼손했거나, 용역·디지털콘텐츠 제공이 시작된 경우 철회가 제한될 수 있어요. 사업자가 사전에 알리지 않았다면 이 사유를 내세우기 어려워요.'},
+    eca17_3m:  {k:'법령', title:'전자상거래법 제17조 제3항 — 3개월·30일', body:'상품이 표시·광고 내용과 다르거나 계약과 다르게 이행됐다면 공급받은 날부터 3개월, 그 사실을 안 날부터 30일 이내에 청약철회를 할 수 있어요.'},
+    eca17_ship:{k:'법령', title:'전자상거래법 제17조 제6항 — 반품 비용', body:'청약철회 반품 비용은 원칙적으로 소비자 부담이지만, 사업자 귀책 사유(하자·오배송·광고와 다름)라면 사업자가 부담해요.'},
+    eca18:     {k:'법령', title:'전자상거래법 제18조 — 3영업일 내 환급', body:'사업자는 청약철회를 받은 날부터 3영업일 이내에 받은 대금을 환급해야 해요. 신용카드 결제는 대금 청구를 취소하면 돼요.'},
+    eca_auto:  {k:'법령', title:'전자상거래법 제17조 — 정기결제도 7일', body:'정기적으로 재화를 공급하는 계약(정기배송·정기결제)도 공급(결제)일부터 7일 이내 청약철회를 할 수 있어요.'},
+    standard:  {k:'기준', title:'소비자분쟁해결기준', body:'공정거래위원회 고시 기준으로 사업자와 소비자 사이 분쟁의 환급·배상 기준이에요. 1372 소비자상담센터 조정에서도 이 기준을 바탕으로 살펴요.'},
+    gym:       {k:'기준', title:'소비자분쟁해결기준 (체육시설업)', body:'이용 개시 전에는 전액 환급, 개시 후에는 총 이용대금의 10%를 공제하고 남은 기간을 일할 계산해 환급하는 것이 기준이에요.'},
+    academy:   {k:'기준', title:'소비자분쟁해결기준 (학원)', body:'수강 개시 전에는 전액 환급, 개시 후에는 수강한 기간의 수강료를 공제하고 남은 수강료를 환급하는 것이 기준이에요.'},
+    civil:     {k:'법령', title:'민법 제580조·제575조 — 하자 담보책임', body:'매매 목적물에 하자가 있으면 계약을 해제하거나 손해배상을 청구할 수 있어요. 다만 거래할 때 하자를 알고 있었거나 과실로 알지 못한 경우는 예외예요.'},
+    fraud:     {k:'참고', title:'형법 제347조 — 사기', body:'처음부터 속일 목적으로 상태를 숨기고 거래했다면 사기죄가 문제될 수 있어요. 대화·사진·송금 기록이 핵심 증거예요.'},
+    air:       {k:'기준', title:'항공여객운송서비스 소비자분쟁해결기준', body:'항공권 환불은 항공사 운임 약관의 환불 수수료 기준을 따르며, 예약 등급과 출발 시점에 따라 금액이 달라져요.'},
+    lodge:     {k:'기준', title:'소비자분쟁해결기준 (숙박업)', body:'숙박 예약 취소는 이용일 며칠 전인지에 따라 환급률이 달라져요. 보통 이용일 10일 전까지 전액 환급, 이후 차등 공제돼요.'},
+    overseas:  {k:'참고', title:'해외 거래에는 국내법 적용이 어려워요', body:'해외 사업자와의 거래에는 국내 전자상거래법을 적용·집행하기 어려워요. 해외몰·플랫폼의 반품 정책(보통 수령 후 7~30일, 미개봉)과 카드사 이의제기가 주요 수단이에요.'},
+    card:      {k:'참고', title:'카드사 이의제기 (차지백)', body:'상품을 받지 못했거나 서비스가 이행되지 않았다면 다음 결제일 전에 카드사에 이의제기를 접수할 수 있어요. 접수 기한은 카드사마다 달라요.'},
+    personal:  {k:'참고', title:'개인 간 거래에는 전자상거래법이 적용되지 않아요', body:'전자상거래법의 청약철회·자동결제 철회 규정은 사업자와 소비자 사이 거래에 적용돼요. 개인 간 중고거래는 민법과 당사자 약속이 기준이에요.'},
+    s1372:     {k:'참고', title:'1372 소비자상담센터', body:'공정거래위원회와 한국소비자원이 운영하는 무료 상담·피해구제 창구예요. 합의가 안 되면 1372로 조정을 신청할 수 있어요.'}
+  };
+
+  /* ────────────────────────────
+     날짜 도우미
+     ──────────────────────────── */
+  const WEEK = ['일','월','화','수','목','금','토'];
+  function pad2(n){return String(n).padStart(2,'0');}
+  function isoOf(d){return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());}
+  function parseISO(s){const p=String(s).split('-').map(Number);return new Date(p[0],p[1]-1,p[2]);}
+  function startOfDay(d){return new Date(d.getFullYear(),d.getMonth(),d.getDate());}
+  function addDays(d,n){const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()+n);return x;}
+  function addMonths(d,n){const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());const day=x.getDate();x.setMonth(x.getMonth()+n);if(x.getDate()!==day)x.setDate(0);return x;}
+  function diffDays(a,b){return Math.round((startOfDay(b)-startOfDay(a))/86400000);}
+  function fmtDate(d){return isoOf(d)+' ('+WEEK[d.getDay()]+')';}
+  function todayDate(){return startOfDay(new Date());}
+  function todayISO(){return isoOf(todayDate());}
+  function ddayInfo(iso){
+    if(!iso) return {kind:'none', text:'기한 없음', sub:'법정 기한이 따로 없어요'};
+    const diff = diffDays(todayDate(), parseISO(iso));
+    if(diff>0) return {kind:'open', text:'D-'+diff, sub:diff+'일 남았어요'};
+    if(diff===0) return {kind:'today', text:'D-0', sub:'오늘이 마지막 날이에요'};
+    return {kind:'passed', text:'D+'+(-diff), sub:'기한이 '+(-diff)+'일 지났어요'};
+  }
+
+  /* ────────────────────────────
+     판정 엔진 (전자상거래법·소비자분쟁해결기준 일반 원칙)
+     ──────────────────────────── */
+  function evaluate(sel){
+    const d = parseISO(sel.date);
+    const today = todayDate();
+    const t = sel.type, r = sel.reason, u = sel.usage;
+    const in7 = diffDays(addDays(d,7), today) <= 0;
+    const in3m = diffDays(addMonths(d,3), today) <= 0;
+    const dl7 = isoOf(addDays(d,7));
+    const dl3m = isoOf(addMonths(d,3));
+    let verdict, headline, summary, deadline=null, deadlineLabel='', basis=[], caution=null;
+    const add = (...keys) => keys.forEach(k => basis.push(REF[k]));
+
+    if(t === 'online'){
+      if(r === 'mind'){
+        deadline = dl7; deadlineLabel = '수령일부터 7일';
+        if(!in7){
+          verdict='hard'; headline='7일이 지나 법정 청약철회는 어려워요';
+          summary='수령일부터 7일이 지나면 이유 없는 청약철회는 어려워요. 다만 판매처 약관이 더 길거나, 하자·광고와 다른 점이 있다면 그 사유로 다시 요청할 수 있어요.';
+          add('eca17_7','standard'); caution='판매처가 자체적으로 더 긴 반품 기한을 두기도 해요. 상품 상세의 반품·교환 규정을 확인해 보세요.';
+        } else if(u === 'unused'){
+          verdict='likely'; headline='7일 안이고 아직 안 열었으니 청약철회할 수 있어요';
+          summary='받은 날부터 7일 이내라면 이유를 묻지 않고 청약철회를 요청할 수 있어요. 아직 개봉·사용하지 않았으니 환불 가능성이 높아요.';
+          add('eca17_7','eca17_ship','eca18'); caution='반품 배송비(왕복)는 소비자 부담이에요. 구성품·사은품·포장재를 함께 돌려보내세요.';
+        } else if(u === 'partial'){
+          verdict='conditional'; headline='조금 써 봤다면 상품 상태에 따라 갈려요';
+          summary='7일 안이라도 개봉·사용으로 가치가 현저히 줄었다면 철회가 제한될 수 있어요. 시착이나 간단한 확인 정도라면 환불을 요청해 볼 수 있어요.';
+          add('eca17_7','eca17_limit'); caution='사용 흔적·구성품 누락·포장 훼손이 크면 거절될 수 있어요. 받은 상태 그대로 사진을 남겨 두세요.';
+        } else {
+          verdict='hard'; headline='개봉·사용하면 철회가 제한될 수 있어요';
+          summary='7일 안이라도 사용으로 가치가 현저히 줄었다면 청약철회가 제한될 수 있어요. 다만 판매처가 이 제한을 사전에 알리지 않았다면 다퉈 볼 수 있어요.';
+          add('eca17_limit','eca17_7'); caution='사전 고지 없이 일률적으로 거절한다면 그 점을 지적해 볼 수 있어요.';
+        }
+      } else if(r === 'defect'){
+        deadline = dl3m; deadlineLabel = '공급일부터 3개월 (안 날부터 30일)';
+        if(in3m){
+          verdict='likely'; headline='하자·오배송은 개봉·사용과 상관없이 환불받을 수 있어요';
+          summary='받은 상품에 하자가 있거나 다른 상품이 왔다면 사업자 귀책이에요. 개봉·사용 여부와 상관없이 청약철회와 손해배상을 요청할 수 있어요.';
+          add('eca17_3m','eca17_ship','eca18'); caution='하자 사진·영상을 받은 날 바로 남겨 두세요. 사용하면서 생긴 손상과 구분돼야 해요.';
+        } else {
+          verdict='conditional'; headline='3개월이 지났어요 — 안 날부터 30일 기준으로 다퉈 보세요';
+          summary='공급받은 날부터 3개월이 지났지만, 하자를 안 날부터 30일 이내라면 여전히 청약철회와 손해배상을 청구할 수 있어요.';
+          add('eca17_3m','standard'); caution='하자를 언제 알았는지(문의·대화 기록)가 기준이 돼요.';
+        }
+      } else if(r === 'mismatch'){
+        deadline = dl3m; deadlineLabel = '공급일부터 3개월 (안 날부터 30일)';
+        if(in3m){
+          verdict='likely'; headline='광고와 다르면 계약 내용과 다른 이행이에요';
+          summary='상세페이지·광고와 실제 상품이 다르면 계약과 다르게 이행된 것이에요. 개봉했더라도 3개월(안 날부터 30일) 이내라면 환불을 요청할 수 있어요.';
+          add('eca17_3m','eca17_ship','eca18'); caution='상세페이지 캡처와 실제 상품 사진을 나란히 보관하고, 어디가 어떻게 다른지 한 줄로 적어 두세요.';
+        } else {
+          verdict='conditional'; headline='3개월이 지났어요 — 안 날부터 30일 기준으로 다퉈 보세요';
+          summary='공급받은 날부터 3개월이 지났지만, 광고와 다르다는 사실을 안 날부터 30일 이내라면 청약철회를 요청할 수 있어요.';
+          add('eca17_3m','standard'); caution='차이를 언제 발견했는지 기록이 중요해요.';
+        }
+      } else { /* autopay */
+        deadline = dl7; deadlineLabel = '결제일부터 7일';
+        if(u === 'unused'){
+          if(in7){
+            verdict='likely'; headline='쓰지 않은 자동결제는 7일 안이면 철회할 수 있어요';
+            summary='정기결제도 공급(결제)일부터 7일 이내 청약철회를 할 수 있어요. 이번 결제분을 쓰지 않았다면 해지와 함께 환불을 요청하세요.';
+            add('eca_auto','eca18','eca17_limit'); caution='구독 해지는 환불과 별개로 따로 눌러야 할 수 있어요. 해지 화면도 캡처해 두세요.';
+          } else {
+            verdict='conditional'; headline='기한은 지났지만 미사용 결제분은 요청해 볼 수 있어요';
+            summary='결제일부터 7일이 지났어요. 다만 이번 결제분을 전혀 쓰지 않았다면 판매처 환불 규정이나 카드사 이의제기로 돌려받을 여지가 있어요.';
+            add('eca_auto','card'); caution='카드사 이의제기는 보통 다음 결제일 전에 접수해야 해요.';
+          }
+        } else if(u === 'partial'){
+          verdict='conditional'; headline='조금이라도 썼다면 환불이 어려워질 수 있어요';
+          summary='이번 결제 기간에 일부 이용했다면 그 기간만큼은 제공된 것으로 봐서 환불이 제한될 수 있어요. 남은 기간이 있다면 해지일까지 일할 환불을 요청해 보세요.';
+          add('eca17_limit','eca17_7'); caution='해지 요청 시점과 다음 결제일을 확인하세요.';
+        } else {
+          verdict='hard'; headline='이용한 기간은 환불이 어려워요';
+          summary='이번 결제 기간에 서비스를 이용했다면 제공이 끝난 것으로 봐서 환불이 어려워요. 다음 결제 전에 해지해서 추가 결제를 막으세요.';
+          add('eca17_limit'); caution='해지해도 이미 결제된 기간은 남은 날까지 이용할 수 있는 경우가 많아요.';
+        }
+      }
+    }
+
+    else if(t === 'digital'){
+      if(r === 'mind'){
+        deadline = dl7; deadlineLabel = '결제일부터 7일';
+        if(u === 'unused'){
+          if(in7){
+            verdict='likely'; headline='제공을 시작하지 않았다면 7일 안에 철회할 수 있어요';
+            summary='디지털 콘텐츠는 제공(이용)이 시작되지 않았다면 결제일부터 7일 이내 청약철회를 할 수 있어요.';
+            add('eca17_7','eca17_limit'); caution='사업자가 "청약철회가 제한된다"고 사전에 알리고 시험용 상품을 제공한 경우엔 다를 수 있어요.';
+          } else {
+            verdict='conditional'; headline='7일이 지났어요 — 미이용 내역을 근거로 요청해 보세요';
+            summary='결제일부터 7일이 지났어요. 아직 이용하지 않았다면 미이용을 확인하고 환불을 요청해 볼 수 있어요.';
+            add('eca17_7','standard'); caution='접속·재생 기록이 없다는 점을 근거로 제시하세요.';
+          }
+        } else if(u === 'partial'){
+          verdict='conditional'; headline='일부만 이용했다면 남은 기간을 돌려받을 수 있어요';
+          summary='제공이 시작되면 철회가 제한되지만, 기간형 콘텐츠는 쓰지 않은 기간을 일할 계산해 환불을 요청할 수 있어요.';
+          add('eca17_limit','standard'); caution='이용 내역(재생·접속 기록)이 기준이 돼요.';
+        } else {
+          verdict='hard'; headline='이용을 시작한 디지털 콘텐츠는 철회가 제한돼요';
+          summary='제공이 시작된 디지털 콘텐츠는 청약철회가 제한돼요. 다만 다음 결제가 나가지 않도록 해지를 해 두세요.';
+          add('eca17_limit'); caution='자동 갱신 구독이라면 환불과 별개로 해지를 꼭 해 두세요.';
+        }
+      } else if(r === 'defect' || r === 'mismatch'){
+        deadline = dl3m; deadlineLabel = '공급일부터 3개월 (안 날부터 30일)';
+        if(in3m){
+          verdict='likely';
+          headline = r === 'defect' ? '콘텐츠에 결함이 있으면 환불·정정을 요청할 수 있어요' : '광고와 다른 콘텐츠라면 환불을 요청할 수 있어요';
+          summary = r === 'defect'
+            ? '재생이 안 되거나 내용에 결함이 있다면 콘텐츠 제공이 제대로 이뤄지지 않은 것이에요. 공급일부터 3개월(안 날부터 30일) 이내에 환불·정정을 요청할 수 있어요.'
+            : '상세 페이지·광고와 실제 콘텐츠가 다르면 계약과 다르게 이행된 것이에요. 공급일부터 3개월(안 날부터 30일) 이내에 환불을 요청할 수 있어요.';
+          add('eca17_3m','eca18'); caution='결함 화면·재생 오류를 캡처하거나 녹화해 두세요.';
+        } else {
+          verdict='conditional'; headline='3개월이 지났어요 — 안 날부터 30일 기준으로 다퉈 보세요';
+          summary='공급받은 날부터 3개월이 지났지만, 문제를 안 날부터 30일 이내라면 환불·정정을 요청할 수 있어요.';
+          add('eca17_3m','standard'); caution='문제를 언제 알았는지 기록이 중요해요.';
+        }
+      } else { /* autopay */
+        deadline = dl7; deadlineLabel = '결제일부터 7일';
+        if(u === 'unused'){
+          if(in7){
+            verdict='likely'; headline='안 쓴 구독 자동결제는 7일 안이면 철회할 수 있어요';
+            summary='이번 결제분을 전혀 이용하지 않았다면 결제일부터 7일 이내 청약철회를 요청할 수 있어요.';
+            add('eca_auto','eca18'); caution='구독 해지와 환불은 따로 처리되는 경우가 많아요. 해지 화면을 캡처해 두세요.';
+          } else {
+            verdict='conditional'; headline='기한은 지났지만 미이용 구독은 환불을 요청해 볼 수 있어요';
+            summary='결제일부터 7일이 지났어요. 이번 결제분을 쓰지 않았다면 미이용을 근거로 환불 규정 확인이나 카드사 이의제기를 해 볼 수 있어요.';
+            add('eca_auto','card'); caution='카드사 이의제기는 다음 결제일 전에 접수하는 게 좋아요.';
+          }
+        } else if(u === 'partial'){
+          verdict='conditional'; headline='일부 이용했다면 남은 기간 환불만 가능할 수 있어요';
+          summary='제공이 시작됐다면 철회가 제한될 수 있지만, 쓰지 않은 기간이 남아 있다면 일할 환불을 요청해 볼 수 있어요.';
+          add('eca17_limit','standard');
+        } else {
+          verdict='hard'; headline='기간 내내 이용했다면 환불은 어려워요';
+          summary='이번 결제 기간을 모두 이용했다면 제공이 끝난 것으로 봐요. 다음 결제 전에 해지해서 추가 결제를 막으세요.';
+          add('eca17_limit'); caution='해지하면 다음 결제는 청구되지 않아요.';
+        }
+      }
+    }
+
+    else if(t === 'membership'){
+      deadline = null; deadlineLabel = '법정 7일 기한 없음 · 이용 개시 전 전액';
+      if(r === 'mind'){
+        if(u === 'unused'){
+          verdict='likely'; headline='이용을 시작하기 전이면 전액 환급받을 수 있어요';
+          summary='헬스장·학원·회원권은 이용(수강)을 시작하기 전이라면 전액 환급이 기준이에요.';
+          add('gym','academy','standard'); caution='업종이 체육시설인지 학원인지에 따라 기준이 조금 달라요. 계약서의 환불 규정도 함께 확인하세요.';
+        } else if(u === 'partial'){
+          verdict='conditional'; headline='시작했으면 남은 기간만 일할 계산해 돌려받아요';
+          summary='이미 이용을 시작했다면 전액은 어렵고, 남은 기간을 일할 계산한 금액(이용대금의 10% 공제)을 환급받는 것이 기준이에요.';
+          add('gym','academy'); caution='회원권에 적힌 총 이용 기간·결제 금액을 기준으로 계산해요. 계산 내역을 문서로 받아 보세요.';
+        } else {
+          verdict='conditional'; headline='거의 다 이용했다면 돌려받을 금액이 적어요';
+          summary='남은 기간이 거의 없다면 환급액도 적어요. 다만 부상·이사·시설 문제 등 불가피한 사유가 있다면 기준이 달라질 수 있어요.';
+          add('gym','standard'); caution='부상·전출 등은 증빙을 내면 다르게 처리될 수 있어요.';
+        }
+      } else if(r === 'defect'){
+        verdict='likely'; headline='시설·서비스 문제라면 환급·해제를 요청할 수 있어요';
+        summary='시설 하자나 서비스 미제공은 사업자 귀책이에요. 남은 기간 환급과 손해배상을 요청할 수 있어요.';
+        add('standard','gym'); caution='문제가 생긴 날짜·시간과 상황을 사진·메모로 남겨 두세요.';
+      } else if(r === 'mismatch'){
+        verdict='likely'; headline='광고·계약과 시설·수업이 다르면 문제 삼을 수 있어요';
+        summary='광고한 시설·강사·운영 시간과 실제가 다르면 계약대로 이행되지 않은 것이에요. 시정하거나 환급을 요청할 수 있어요.';
+        add('standard','gym'); caution='광고 화면·계약서와 실제 시설을 사진으로 비교해 두세요.';
+      } else { /* autopay */
+        if(u === 'unused'){
+          verdict='likely'; headline='이번 회차를 안 썼다면 환불과 해지를 요청할 수 있어요';
+          summary='이용하지 않은 회차의 자동결제라면 환불과 정기결제 해지를 요청할 수 있어요.';
+          add('standard','card'); caution='해지 요청은 결제일 전에 해야 다음 결제를 막을 수 있어요.';
+        } else if(u === 'partial'){
+          verdict='conditional'; headline='일부 이용했다면 남은 기간만 돌려받을 수 있어요';
+          summary='일부 이용했다면 쓰지 않은 기간을 일할 계산해 환급을 요청해 볼 수 있어요.';
+          add('gym','standard');
+        } else {
+          verdict='hard'; headline='이번 회차를 다 이용했다면 환불은 어려워요';
+          summary='이용을 마쳤다면 환불보다는 해지로 다음 결제를 막는 것이 우선이에요.';
+          add('gym'); caution='정기결제 해지 방법을 확인해 두세요.';
+        }
+      }
+    }
+
+    else if(t === 'secondhand'){
+      deadline = null; deadlineLabel = '개인 간 거래 · 법정 기한 없음';
+      if(r === 'mind'){
+        verdict='hard'; headline='개인 간 거래에는 청약철회권이 없어요';
+        summary='전자상거래법은 사업자와 소비자 사이 거래에 적용돼요. 개인 간 중고거래는 약속대로 넘겼다면 환불을 요구할 법적 권리가 없어요. 판매자와 양해를 구해 보세요.';
+        add('personal','standard'); caution='처음부터 속이려고 거래했다면 사기죄 문제가 될 수 있어요.';
+      } else if(r === 'defect'){
+        verdict='conditional'; headline='하자 담보책임을 물을 수 있어요';
+        summary='거래 전에 말하지 않은 하자가 있다면 민법상 하자 담보책임으로 환불(계약 해제)이나 손해배상을 요청할 수 있어요. 다만 하자가 있었다는 점은 채팅·사진으로 직접 증명해야 해요.';
+        add('civil','fraud'); caution='판매자가 "하자 없음"이라고 한 대화가 중요한 증거가 돼요.';
+      } else if(r === 'mismatch'){
+        verdict='conditional'; headline='설명과 다르면 하자·사기 여부를 다퉈 볼 수 있어요';
+        summary='상태·구성품을 설명과 다르게 판매했다면 하자 담보책임을 물을 수 있고, 처음부터 속일 목적이었다면 사기죄 문제가 될 수 있어요.';
+        add('civil','fraud'); caution='판매 글·사진·대화·송금 내역을 모두 캡처해 두세요.';
+      } else {
+        verdict='hard'; headline='개인 간 거래에는 자동결제 철회 규정이 없어요';
+        summary='자동결제는 사업자와의 정기계약에서 생기는 거예요. 개인 간 거래라면 해당되지 않아요.';
+        add('personal'); caution='플랫폼(당근·번개장터)의 신고·분쟁 조정 기능도 확인해 보세요.';
+      }
+    }
+
+    else if(t === 'overseas'){
+      if(r === 'mind'){
+        deadline = dl7; deadlineLabel = '수령일부터 7일 (해외몰 정책 기준)';
+        if(u === 'unused' && in7){
+          verdict='conditional'; headline='해외몰 반품 정책에 따라 가능해요';
+          summary='해외 사업자에는 국내법 적용이 어려워요. 미개봉 상태이고 수령 후 7일 안이면 해외몰·플랫폼 반품 정책에 따라 환불을 요청할 수 있어요.';
+          add('overseas','card'); caution='왕복 국제배송비와 관세는 돌려받지 못하는 경우가 많아요. 반품 주소·기한을 먼저 확인하세요.';
+        } else if(u === 'unused'){
+          verdict='conditional'; headline='반품 기한이 지났는지 해외몰 정책을 확인하세요';
+          summary='해외몰은 수령 후 7~30일 사이의 반품 기한을 두는 경우가 많아요. 아직 미개봉이라면 정책 기한 안에 요청하면 환불될 수 있어요.';
+          add('overseas'); caution='플랫폼(알리·테무 등) 분쟁 접수 기한도 함께 확인하세요.';
+        } else if(u === 'partial'){
+          verdict='conditional'; headline='개봉 여부가 핵심이에요';
+          summary='해외몰은 개봉·사용한 상품의 반품을 거절하는 경우가 많아요. 구성품이 완전하고 사용 흔적이 없다면 요청해 볼 수 있어요.';
+          add('overseas'); caution='박스 개봉 자체보다 상품 사용 여부를 주로 봐요.';
+        } else {
+          verdict='hard'; headline='개봉·사용한 해외직구 상품은 반품이 어려워요';
+          summary='해외몰 반품 정책은 미개봉·미사용을 전제로 해요. 사용했다면 환불보다 부분 보상·분쟁 조정을 알아보세요.';
+          add('overseas'); caution='파손·하자라면 사유를 "하자·오배송"으로 바꿔 다시 판정해 보세요.';
+        }
+      } else if(r === 'defect' || r === 'mismatch'){
+        deadline = dl3m; deadlineLabel = '수령일부터 3개월 (안 날부터 30일)';
+        if(in3m){
+          verdict='likely';
+          headline = r === 'defect' ? '파손·하자·오배송은 사진 증빙으로 환불을 요구할 수 있어요' : '광고와 다른 상품이면 분쟁 조정을 요청할 수 있어요';
+          summary = r === 'defect'
+            ? '파손·하자·오배송은 판매자 귀책이에요. 사진·영상 증빙이 있으면 환불·재발송을 요청하거나 플랫폼 분쟁 조정, 카드사 이의제기를 진행할 수 있어요.'
+            : '주문·광고와 다른 상품이 왔다면 판매자 귀책이에요. 사진 증빙으로 환불을 요청하고, 해결되지 않으면 플랫폼 분쟁 조정과 카드사 이의제기를 진행하세요.';
+          add('overseas','card'); caution='도착 직후 개봉 영상을 남기면 강한 증빙이 돼요. 카드사 차지백 기한도 확인하세요.';
+        } else {
+          verdict='conditional'; headline='3개월이 지났어요 — 안 날부터 30일 기준으로 다퉈 보세요';
+          summary='수령일부터 3개월이 지났지만, 문제를 안 날부터 30일 이내라면 판매자·플랫폼에 환불을 요청할 수 있어요.';
+          add('overseas','standard'); caution='문제를 언제 발견했는지 기록이 중요해요.';
+        }
+      } else { /* autopay */
+        deadline = dl7; deadlineLabel = '결제일부터 7일';
+        if(u === 'unused'){
+          if(in7){
+            verdict='conditional'; headline='해외 구독도 미이용이면 환불을 요청해 볼 수 있어요';
+            summary='해외 구독 서비스는 국내법 집행이 어렵지만, 이번 결제분을 쓰지 않았다면 결제일부터 7일 안에 해외 본사·카드사를 통해 환불을 요청해 볼 수 있어요.';
+            add('overseas','eca_auto','card'); caution='해지와 환불 요청을 함께 해야 다음 결제를 막을 수 있어요.';
+          } else {
+            verdict='conditional'; headline='기한은 지났지만 미이용 구독은 카드사에 문의해 보세요';
+            summary='결제일부터 7일이 지났어요. 이번 결제분을 쓰지 않았다면 카드사 이의제기 가능 여부를 확인해 보세요.';
+            add('card','overseas');
+          }
+        } else if(u === 'partial'){
+          verdict='conditional'; headline='일부 이용했다면 남은 기간 환불만 요청해 보세요';
+          summary='쓰지 않은 기간이 남아 있다면 환불을 요청해 볼 수 있어요.';
+          add('overseas','standard');
+        } else {
+          verdict='hard'; headline='이용을 마친 해외 구독은 환불이 어려워요';
+          summary='이번 결제 기간을 다 이용했다면 환불은 어려워요. 다음 결제 전에 해지해 두세요.';
+          add('overseas'); caution='해지 방법은 서비스 도움말에서 확인하세요.';
+        }
+      }
+    }
+
+    else { /* travel */
+      if(sel.useDate){ deadline = sel.useDate; deadlineLabel = '출발·입실일 기준 약관'; }
+      else { deadline = null; deadlineLabel = '출발·입실일 기준 약관 (날짜 미입력)'; }
+      if(r === 'mind'){
+        verdict='conditional'; headline='약관과 남은 기간에 따라 환불금이 달라져요';
+        summary='항공권·숙박은 7일 청약철회가 아니라 예약 약관과 출발·입실일까지 남은 기간에 따라 환불률이 정해져요. 일찍 취소할수록 더 많이 돌려받아요.';
+        add('air','lodge'); caution='특가·비환불 요금제는 환불이 안 될 수 있어요. 예약 조건을 먼저 확인하세요.';
+      } else if(r === 'defect'){
+        verdict='likely'; headline='서비스를 받지 못했거나 하자가 있으면 환불·보상을 요청할 수 있어요';
+        summary='항공 결항·지연, 숙소 하자 등은 사업자 귀책으로 환불과 보상을 요청할 수 있어요.';
+        add('air','lodge','standard'); caution='현장 사진·운항 기록·직원 확인 내용을 남겨 두세요.';
+      } else if(r === 'mismatch'){
+        verdict='likely'; headline='예약 내용과 다르면 환불·보상을 요청할 수 있어요';
+        summary='예약한 객실·좌석·서비스와 실제가 다르면 계약과 다르게 이행된 것이에요. 환불과 차액 보상을 요청할 수 있어요.';
+        add('lodge','standard'); caution='예약 화면과 실제 객실·서비스 사진을 함께 보관하세요.';
+      } else {
+        if(u === 'unused'){
+          verdict='conditional'; headline='예약 자동결제 미사용이면 취소 약관을 확인하세요';
+          summary='결제만 되고 이용하지 않았다면 약관상 취소·환불 규정에 따라 환불을 요청해 볼 수 있어요.';
+          add('standard','air'); caution='출발·입실일이 가까울수록 수수료가 커져요.';
+        } else {
+          verdict='hard'; headline='이용한 예약은 환불이 어려워요';
+          summary='서비스를 이용했다면 남은 부분이 없는 한 환불은 어려워요.';
+          add('standard');
+        }
+      }
+    }
+
+    const steps = verdict === 'likely'
+      ? ['요구문을 복사해 판매자(사업자)에게 보내고, 보낸 화면을 캡처하세요.', '거절당하면 1372 초안으로 소비자상담센터 피해구제를 신청하세요.', '사건을 등록하고 기한 D-day와 진행 단계를 확인하세요.']
+      : verdict === 'conditional'
+      ? ['주문 내역·결제 영수증·상품 사진·대화 캡처를 먼저 모으세요.', '요구문에 근거 조항을 적어 판매자에게 보내 보세요.', '협의가 안 되면 1372 초안으로 조정을 신청하세요.']
+      : ['판매처 약관에 더 긴 기한이나 예외가 있는지 확인하세요.', '그래도 거절되면 요구문·1372 초안으로 조정을 신청해 볼 수 있어요.', '카드 결제라면 카드사 이의제기 가능 여부도 확인하세요.'];
+
+    return {verdict, headline, summary, deadline, deadlineLabel, basis, caution, steps, in7, in3m};
+  }
+
+  /* ────────────────────────────
+     상태 · 저장
+     ──────────────────────────── */
+  const KEY = 'refund-judge:v1';
+  const defaultDraft = () => ({seller:'', product:'', orderNo:'', amount:'', checklist:[false,false,false,false,false,false,false]});
+  let state = {cases:[], draft: defaultDraft()};
+  let sel = {};
+  let step = 1;
+  let current = null; // {sel, ev, caseId}
+
+  function loadState(){
+    try{
+      const raw = localStorage.getItem(KEY);
+      if(!raw) return;
+      const p = JSON.parse(raw);
+      if(Array.isArray(p.cases)) state.cases = p.cases.filter(c => c && c.id && c.sel && c.sel.type && c.sel.date);
+      if(p.draft && typeof p.draft === 'object'){
+        state.draft = Object.assign(defaultDraft(), p.draft);
+        if(!Array.isArray(state.draft.checklist) || state.draft.checklist.length !== CHECKLIST.length){
+          state.draft.checklist = CHECKLIST.map((_,i) => !!(state.draft.checklist && state.draft.checklist[i]));
+        }
+      }
+    }catch(e){ /* 저장소를 쓸 수 없으면 빈 상태로 시작 */ }
+  }
+  function saveState(){
+    try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){}
+  }
+
+  /* ────────────────────────────
+     DOM 참조
+     ──────────────────────────── */
+  const $ = id => document.getElementById(id);
+  const typeOpts = $('typeOpts'), reasonOpts = $('reasonOpts'), usageOpts = $('usageOpts');
+  const dateInput = $('dateInput'), useDateInput = $('useDateInput'), dateFeedback = $('dateFeedback'), dateNext = $('dateNext');
+  const wizard = $('wizard'), stepBar = $('stepBar');
+  const resultSec = $('result'), toolsSec = $('tools');
+  const fSeller = $('fSeller'), fProduct = $('fProduct'), fOrder = $('fOrder'), fAmount = $('fAmount');
+  const demandText = $('demandText'), draftText = $('draftText'), checklistEl = $('checklist');
+  const caseList = $('caseList'), caseEmpty = $('caseEmpty'), caseCount = $('caseCount');
+  const toastEl = $('toast');
+
+  const txt = (v, fallback) => { const s = (v == null ? '' : String(v)).trim(); return s || fallback; };
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const TYPE_MAP = Object.fromEntries(TYPES.map(t => [t.id, t]));
+  const REASON_MAP = Object.fromEntries(REASONS.map(r => [r.id, r]));
+  const usageDefs = () => (USAGE_GROUPS[(TYPE_MAP[sel.type] || {}).usageGroup || 'goods'] || USAGE_GROUPS.goods);
+
+  function toast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add('is-show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => toastEl.classList.remove('is-show'), 2400);
+  }
+
+  /* ────────────────────────────
+     위저드 렌더링
+     ──────────────────────────── */
+  function makeOpt(group, item, value, checked, onPick){
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'opt';
+    b.setAttribute('role', 'radio');
+    b.setAttribute('aria-checked', checked ? 'true' : 'false');
+    b.dataset[group] = value;
+    b.innerHTML = '<span class="opt-emoji" aria-hidden="true">' + esc(item.emoji) + '</span>' +
+      '<span class="opt-text"><span class="opt-label">' + esc(item.label) + '</span>' +
+      '<span class="opt-hint">' + esc(item.hint) + '</span></span>';
+    b.addEventListener('click', onPick);
+    return b;
+  }
+
+  function renderTypes(){
+    typeOpts.innerHTML = '';
+    TYPES.forEach(t => typeOpts.appendChild(makeOpt('type', t, t.id, sel.type === t.id, () => {
+      sel.type = t.id;
+      syncTypeDependent();
+      markChecked(typeOpts, 'type', sel.type);
+      showStep(2);
+    })));
+  }
+  function renderReasons(){
+    reasonOpts.innerHTML = '';
+    REASONS.forEach(r => reasonOpts.appendChild(makeOpt('reason', r, r.id, sel.reason === r.id, () => {
+      sel.reason = r.id;
+      markChecked(reasonOpts, 'reason', sel.reason);
+      showStep(3);
+    })));
+  }
+  function renderUsage(){
+    usageOpts.innerHTML = '';
+    usageDefs().forEach(u => usageOpts.appendChild(makeOpt('usage', u, u.id, sel.usage === u.id, () => {
+      sel.usage = u.id;
+      markChecked(usageOpts, 'usage', sel.usage);
+      finishWizard();
+    })));
+  }
+  function markChecked(box, key, val){
+    box.querySelectorAll('.opt').forEach(b => b.setAttribute('aria-checked', String(b.dataset[key] === val)));
+  }
+
+  function syncTypeDependent(){
+    const t = TYPE_MAP[sel.type] || TYPES[0];
+    $('dateCap').textContent = t.dateCap;
+    $('dateTitle').textContent = t.dateTitle;
+    $('dateSub').textContent = t.dateSub;
+    $('useDateWrap').hidden = t.id !== 'travel';
+    // 사용 여부 문구 갱신
+    const prevUsage = sel.usage;
+    renderUsage();
+    if(prevUsage){ markChecked(usageOpts, 'usage', prevUsage); }
+  }
+
+  function showStep(n){
+    step = n;
+    document.querySelectorAll('#wizard .q').forEach(q => { q.hidden = Number(q.dataset.step) !== n; });
+    stepBar.querySelectorAll('.step-btn').forEach(b => {
+      const g = Number(b.dataset.go);
+      b.classList.toggle('is-active', g === n);
+      b.classList.toggle('is-done', g < n);
+      b.disabled = g === n ? true : (g === 3 && !sel.type) || (g === 4 && !(sel.type && sel.reason));
+      if(g === n) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+    });
+    if(n === 3){
+      refreshDateUI();
+      dateInput.focus({preventScroll:true});
+    }
+    if(n === 4){
+      $('usageSub').textContent = ({goods:'개봉·사용 여부에 따라 판정이 달라져요.', digital:'이번 결제 기간에 얼마나 이용했는지 알려 주세요.', membership:'이용을 얼마나 하셨는지 알려 주세요.', travel:'이용(출발·입실) 여부를 알려 주세요.'})[(TYPE_MAP[sel.type]||{}).usageGroup || 'goods'];
+    }
+  }
+
+  function refreshDateUI(){
+    const maxIso = todayISO();
+    dateInput.max = maxIso;
+    dateInput.value = sel.date || '';
+    useDateInput.value = sel.useDate || '';
+    buildDateChips();
+    updateDateFeedback();
+    dateNext.disabled = !sel.date;
+  }
+  function buildDateChips(){
+    const chips = $('dateChips');
+    const defs = [['오늘',0],['어제',1],['3일 전',3],['5일 전',5],['7일 전',7],['10일 전',10],['2주 전',14],['한 달 전',30]];
+    chips.innerHTML = '';
+    defs.forEach(([label, n]) => {
+      const target = isoOf(addDays(todayDate(), -n));
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'chip'; b.textContent = label;
+      b.setAttribute('aria-pressed', String(sel.date === target));
+      b.addEventListener('click', () => {
+        sel.date = target;
+        dateInput.value = target;
+        if(sel.useDate && sel.useDate < sel.date){ sel.useDate = ''; useDateInput.value = ''; }
+        chips.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', String(c === b)));
+        updateDateFeedback();
+        dateNext.disabled = false;
+      });
+      chips.appendChild(b);
+    });
+  }
+  function updateDateFeedback(){
+    if(!sel.date){ dateFeedback.textContent = ''; dateFeedback.classList.remove('is-warn'); return; }
+    const d = parseISO(sel.date);
+    const elapsed = diffDays(d, todayDate());
+    if(elapsed < 0){
+      dateFeedback.textContent = '오늘 이후 날짜는 고를 수 없어요.'; dateFeedback.classList.add('is-warn'); return;
+    }
+    let msg = elapsed === 0 ? '오늘이 받은 날이에요.' : '받은 날로부터 ' + elapsed + '일 지났어요.';
+    if(elapsed <= 7) msg += (7 - elapsed) === 0 ? ' 오늘이 7일 기한의 마지막 날이에요.' : ' 7일 기한까지 ' + (7 - elapsed) + '일 남았어요.';
+    else msg += ' 7일 기한은 ' + (elapsed - 7) + '일 지났어요.';
+    dateFeedback.textContent = msg;
+    dateFeedback.classList.remove('is-warn');
+  }
+
+  function finishWizard(){
+    current = {sel: Object.assign({}, sel), ev: evaluate(sel), caseId: null};
+    wizard.hidden = true;
+    resultSec.hidden = false;
+    toolsSec.hidden = false;
+    renderResult();
+    renderTools();
+    saveState();
+    resultSec.scrollIntoView({behavior:'smooth', block:'start'});
+    setTimeout(() => $('verdictHeadline').focus({preventScroll:true}), 260);
+  }
+
+  function restart(){
+    sel = {}; step = 1; current = null;
+    renderTypes(); renderReasons(); renderUsage();
+    markChecked(typeOpts, 'type', null); markChecked(reasonOpts, 'reason', null); markChecked(usageOpts, 'usage', null);
+    syncTypeDependent();
+    resultSec.hidden = true; toolsSec.hidden = true; wizard.hidden = false;
+    showStep(1);
+    wizard.scrollIntoView({behavior:'smooth', block:'start'});
+  }
+
+  /* ────────────────────────────
+     결과 렌더링
+     ──────────────────────────── */
+  const VERDICT_CLASS = {likely:'v-likely', conditional:'v-conditional', hard:'v-hard'};
+  function renderResult(){
+    if(!current) return;
+    const {sel: s, ev} = current;
+    const card = $('verdictCard');
+    card.className = 'verdict-card ' + VERDICT_CLASS[ev.verdict];
+    $('verdictWord').textContent = VERDICT_LABEL[ev.verdict];
+    $('verdictHeadline').textContent = ev.headline;
+    $('verdictSummary').textContent = ev.summary;
+    $('pickedLine').textContent = TYPE_MAP[s.type].label + ' · ' + REASON_MAP[s.reason].label + ' · ' + fmtDate(parseISO(s.date)) + (s.useDate ? ' 이용일 ' + fmtDate(parseISO(s.useDate)) : '') + ' · ' + usageDefs().find(u => u.id === s.usage).label;
+
+    if(ev.deadline){
+      $('deadlineDate').textContent = fmtDate(parseISO(ev.deadline));
+      $('deadlineLabel').textContent = ev.deadlineLabel;
+      const dd = ddayInfo(ev.deadline);
+      const item = $('ddayItem');
+      item.classList.remove('is-today','is-passed','is-none');
+      if(dd.kind === 'today') item.classList.add('is-today');
+      if(dd.kind === 'passed') item.classList.add('is-passed');
+      $('ddayValue').textContent = dd.text;
+      $('ddaySub').textContent = dd.sub;
+    } else {
+      $('deadlineDate').textContent = '법정 기한 없음';
+      $('deadlineLabel').textContent = ev.deadlineLabel;
+      $('ddayItem').classList.add('is-none');
+      $('ddayValue').textContent = '기한 없음';
+      $('ddaySub').textContent = '이용 개시 전·개인 간 거래 등은 별도 기한이 없어요';
+    }
+
+    const basisList = $('basisList');
+    basisList.innerHTML = '';
+    ev.basis.forEach(b => {
+      const li = document.createElement('li');
+      li.className = 'basis' + (b.k === '법령' || b.k === '기준' ? '' : ' is-soft');
+      li.innerHTML = '<span class="basis-tag">' + esc(b.k === '법령' ? '근거 법령' : b.k === '기준' ? '근거 기준' : '참고') + '</span>' +
+        '<h4>' + esc(b.title) + '</h4><p>' + esc(b.body) + '</p>';
+      basisList.appendChild(li);
+    });
+    if(ev.caution){
+      const li = document.createElement('li');
+      li.className = 'basis is-soft';
+      li.innerHTML = '<span class="basis-tag">이런 경우엔 달라져요</span><h4>놓치기 쉬운 주의점</h4><p>' + esc(ev.caution) + '</p>';
+      basisList.appendChild(li);
+    }
+
+    const nextList = $('nextList');
+    nextList.innerHTML = '';
+    ev.steps.forEach((s2, i) => {
+      const li = document.createElement('li');
+      li.innerHTML = '<span class="next-num" aria-hidden="true">' + (i + 1) + '</span><span>' + esc(s2) + '</span>';
+      nextList.appendChild(li);
+    });
+
+    updateTrackButton();
+  }
+
+  function updateTrackButton(){
+    const b = $('trackBtn');
+    const saved = current && current.caseId && state.cases.some(c => c.id === current.caseId);
+    b.textContent = saved ? '사건함에 저장됨 ✓' : '이 사건 추적하기';
+    b.classList.toggle('is-saved', !!saved);
+  }
+
+  /* ────────────────────────────
+     판정문 · 1372 초안 생성
+     ──────────────────────────── */
+  function buildDemandMessage(s, ev, f){
+    const type = TYPE_MAP[s.type], reason = REASON_MAP[s.reason];
+    const seller = txt(f.seller, '판매처');
+    const product = txt(f.product, '상품');
+    const orderNo = txt(f.orderNo, '(주문번호)');
+    const amount = txt(f.amount, '(결제 금액)');
+    const dateStr = fmtDate(parseISO(s.date));
+    const d = parseISO(s.date), today = todayDate();
+    const in7 = diffDays(addDays(d,7), today) <= 0;
+    const dl = ev.deadline ? fmtDate(parseISO(ev.deadline)) : '';
+    const u = s.usage, r = s.reason, t = s.type;
+    const P = [];
+
+    if(t === 'online'){
+      if(r === 'mind'){
+        if(ev.verdict === 'likely'){
+          P.push('받은 상품은 아직 개봉·사용하지 않았습니다.',
+            '전자상거래 등에서의 소비자보호에 관한 법률 제17조에 따라 수령일부터 7일 이내 청약철회를 요청드립니다. ' + dl + '까지 결제 금액 ' + amount + ' 전액을 환불해 주세요.',
+            '반품 배송비는 제가 부담하겠습니다. 반품 주소와 발송 방법을 안내해 주세요.');
+        } else if(ev.verdict === 'conditional'){
+          P.push('받은 상품은 일부만 확인해 본 상태입니다.',
+            '개봉·사용으로 가치가 현저히 감소하지 않았다고 보고, 전자상거래법 제17조에 따라 ' + dl + '까지 청약철회를 요청드립니다. 결제 금액 ' + amount + ' 전액을 환불해 주세요.',
+            '반품 배송비는 제가 부담하겠습니다. 반품 절차를 안내해 주세요.');
+        } else if(!in7 && u === 'used'){
+          P.push('단순 변심에 의한 청약철회 기한(수령일부터 7일)이 지났고, 상품을 개봉·사용한 점도 알고 있습니다.',
+            '그래도 판매처 약관상 검토할 수 있는 부분이 있다면 알려 주시면 감사하겠습니다.');
+        } else if(!in7){
+          P.push('단순 변심에 의한 청약철회 기한(수령일부터 7일)이 지난 것은 알고 있습니다.',
+            '다만 상품은 개봉하지 않은 상태이니, 판매처 약관상 환불이 가능한지 검토해 주시면 감사하겠습니다.');
+        } else {
+          P.push('상품을 개봉·사용한 것은 사실입니다.',
+            '다만 사용 정도가 가볍고 가치가 현저히 감소하지 않았다고 보며, 청약철회 제한을 사전에 고지했는지도 함께 검토해 주시면 감사하겠습니다.');
+        }
+      } else if(r === 'defect'){
+        P.push('받은 상품에 하자가 있거나 다른 상품이 배송되었습니다. (하자·오배송 내용: ______________________ / 사진 첨부)',
+          '전자상거래법 제17조 제3항에 따라 공급받은 날부터 3개월, 그 사실을 안 날부터 30일 이내 청약철회를 요청드립니다. 결제 금액 ' + amount + '의 전액 환불과 손해배상을 요청드립니다.',
+          '사업자 귀책 사유이므로 반품 배송비는 판매자 부담입니다. 회수 또는 교환 절차를 안내해 주세요.');
+      } else if(r === 'mismatch'){
+        P.push('받은 상품이 상세페이지·광고 내용과 다릅니다. (상세페이지에는 ______________________라고 안내했지만 실제 상품은 ______________________입니다. 캡처 첨부)',
+          '계약 내용과 다르게 이행되었으므로 전자상거래법 제17조 제3항에 따라 공급받은 날부터 3개월(안 날부터 30일) 이내 청약철회를 요청드립니다. 결제 금액 ' + amount + ' 전액을 환불해 주세요.',
+          '반품 배송비는 사업자 부담입니다. 환불 절차를 안내해 주세요.');
+      } else { /* autopay */
+        if(ev.verdict === 'likely'){
+          P.push('이번 자동결제 건은 전혀 이용하지 않았습니다.',
+            '전자상거래법 제17조에 따라 결제일부터 7일 이내 청약철회를 요청드립니다. 구독(정기결제)을 해지하고 결제 금액 ' + amount + ' 전액을 환불해 주세요.',
+            '해지 확인과 환불 일정을 회신해 주세요.');
+        } else if(ev.verdict === 'conditional' && u === 'unused'){
+          P.push('이번 자동결제 건은 전혀 이용하지 않았습니다.',
+            '결제일부터 7일이 지난 점은 알고 있지만, 이용하지 않은 결제분이니 판매처 환불 규정에 따라 환불을 요청드립니다. 결제 금액 ' + amount + '의 환불과 구독 해지를 부탁드립니다.');
+        } else if(u === 'partial'){
+          P.push('이번 결제 기간을 일부 이용한 뒤 남은 기간에는 서비스를 쓰지 않을 예정입니다.',
+            '남은 기간에 해당하는 금액의 일할 환불과 구독 해지를 요청드립니다. 해지일과 다음 결제일을 함께 확인해 주세요.');
+        } else {
+          P.push('이번 결제 기간에 서비스를 이용한 점은 알고 있습니다.',
+            '다만 다음 결제가 나가지 않도록 구독을 해지해 주시고, 남은 기간에 대해 환불 가능한 금액이 있는지 확인해 주세요.');
+        }
+      }
+    }
+
+    else if(t === 'digital'){
+      if(r === 'mind'){
+        if(ev.verdict === 'likely'){
+          P.push('결제한 콘텐츠·구독을 아직 전혀 이용하지 않았습니다.',
+            '전자상거래법 제17조에 따라 결제일부터 7일 이내 청약철회를 요청드립니다. 결제 금액 ' + amount + ' 전액 환불과 구독 해지를 부탁드립니다.',
+            '환불 처리 일정을 회신해 주세요.');
+        } else if(ev.verdict === 'conditional' && u === 'unused'){
+          P.push('결제한 콘텐츠·구독을 아직 전혀 이용하지 않았습니다.',
+            '결제일부터 7일이 지난 점은 알고 있지만, 이용 기록이 없는 상태이니 미이용을 확인하고 환불해 주시기 바랍니다. 결제 금액 ' + amount + '의 환불과 구독 해지를 요청드립니다.');
+        } else if(u === 'partial'){
+          P.push('콘텐츠를 일부만 이용한 상태입니다.',
+            '이용하지 않은 기간에 해당하는 금액을 일할 계산해 환불해 주시고, 구독 해지도 함께 처리해 주세요.');
+        } else {
+          P.push('콘텐츠를 이용한 점은 알고 있지만, 다음 결제가 나가지 않도록 구독 해지를 요청드립니다.',
+            '남은 기간에 대한 환불 가능 금액이 있는지도 확인해 주세요.');
+        }
+      } else if(r === 'defect' || r === 'mismatch'){
+        P.push(r === 'defect' ? '콘텐츠에 결함이 있어 정상적으로 이용할 수 없었습니다. (결함 내용: ______________________ / 화면 첨부)' : '결제한 콘텐츠가 상세페이지·광고 내용과 다릅니다. (다른 점: ______________________ / 캡처 첨부)',
+          '전자상거래법 제17조 제3항에 따라 공급받은 날부터 3개월(안 날부터 30일) 이내 청약철회를 요청드립니다. 결제 금액 ' + amount + ' 전액을 환불해 주세요.',
+          '확인 후 환불 또는 정정 절차를 안내해 주세요.');
+      } else { /* autopay */
+        if(ev.verdict === 'likely' || (u === 'unused' && ev.verdict === 'conditional')){
+          P.push('이번 자동결제 건은 전혀 이용하지 않았습니다.',
+            '전자상거래법 제17조에 따라 결제일부터 7일 이내 청약철회를 요청드립니다. 구독을 해지하고 결제 금액 ' + amount + ' 전액을 환불해 주세요.',
+            '해지 확인과 환불 일정을 회신해 주세요.');
+        } else if(u === 'partial'){
+          P.push('이번 결제 기간을 일부 이용한 뒤 남은 기간에는 이용하지 않을 예정입니다.',
+            '남은 기간에 해당하는 금액의 일할 환불과 구독 해지를 요청드립니다.');
+        } else {
+          P.push('이번 결제 기간을 이용한 점은 알고 있습니다.',
+            '다음 결제가 나가지 않도록 구독을 해지해 주시고, 환불 가능한 금액이 있는지 확인해 주세요.');
+        }
+      }
+    }
+
+    else if(t === 'membership'){
+      if(r === 'mind'){
+        if(u === 'unused'){
+          P.push('결제·등록 후 아직 이용(수강)을 시작하지 않았습니다.',
+            '소비자분쟁해결기준에 따라 이용 개시 전에는 전액 환급이 가능합니다. 결제 금액 ' + amount + ' 전액 환불을 요청드립니다.',
+            '환불 절차와 처리 기한을 안내해 주세요.');
+        } else if(u === 'partial'){
+          P.push('일부 이용한 뒤 남은 기간에 대한 환급을 요청드립니다.',
+            '소비자분쟁해결기준에 따라 총 이용대금의 10% 공제 후 잔여 기간을 일할 계산해 환급해 주시기 바랍니다. 계산 내역도 함께 안내해 주세요.');
+        } else {
+          P.push('거의 다 이용한 것은 알고 있지만, 환급 가능한 금액이 있는지 확인해 주세요.',
+            '부상·이사 등 불가피한 사유가 있어 일부 환급을 요청드립니다. (사유: ______________________)');
+        }
+      } else if(r === 'defect'){
+        P.push('시설·서비스에 문제가 있어 정상적으로 이용하지 못했습니다. (문제 내용: ______________________ / 사진 첨부)',
+          '남은 기간에 대한 환급과 손해배상을 요청드립니다. 시정 또는 환불 절차를 안내해 주세요.');
+      } else if(r === 'mismatch'){
+        P.push('광고·계약과 실제 시설·수업 운영이 다릅니다. (다른 점: ______________________ / 캡처 첨부)',
+          '계약 내용대로 시정하거나, 남은 기간에 대한 환급을 요청드립니다.');
+      } else {
+        if(u === 'unused'){
+          P.push('이번 회차 자동결제를 전혀 이용하지 않았습니다.',
+            '결제 금액 ' + amount + '의 환불과 정기결제 해지를 요청드립니다. 해지 처리 결과를 회신해 주세요.');
+        } else if(u === 'partial'){
+          P.push('이번 회차를 일부 이용했습니다.',
+            '남은 기간을 일할 계산한 금액의 환급과 정기결제 해지를 요청드립니다.');
+        } else {
+          P.push('이번 회차를 모두 이용한 것은 알고 있습니다.',
+            '다음 결제가 나가지 않도록 정기결제 해지를 요청드립니다.');
+        }
+      }
+    }
+
+    else if(t === 'secondhand'){
+      if(r === 'mind'){
+        P.push('개인 간 거래라 전자상거래법상 청약철회권이 없다는 점은 알고 있습니다.',
+          '사정이 생겨 거래를 취소하고 싶어 이렇게 연락드립니다. 반품·환불이 가능할지 정중히 여쭙습니다. 어렵다면 양해 부탁드립니다.');
+      } else if(r === 'defect'){
+        P.push('거래 전에 말하지 않았던 하자가 있습니다. (하자 내용: ______________________ / 사진 첨부)',
+          '민법상 하자 담보책임에 따라 계약을 해제하고 결제 금액 ' + amount + '을 환불받고 싶습니다. 확인 후 회신 부탁드립니다.');
+      } else if(r === 'mismatch'){
+        P.push('거래 전 설명·사진과 다른 부분이 있습니다. (다른 점: ______________________ / 캡처 첨부)',
+          '상태를 다르게 설명한 것으로 보고 환불을 요청드립니다. 확인 후 회신 부탁드립니다.');
+      } else {
+        P.push('개인 간 거래에는 자동결제 청약철회 규정이 적용되지 않는다는 점 알고 있습니다.',
+          '그래도 사정을 설명드리니 가능한 방법이 있는지 여쭙습니다.');
+      }
+    }
+
+    else if(t === 'overseas'){
+      if(r === 'mind'){
+        if(u === 'unused'){
+          P.push('받은 상품은 아직 개봉하지 않았습니다.',
+            '해외몰 반품 정책에 따라 반품·환불을 요청드립니다. 반품 주소와 기한, 왕복 배송비와 관세 부담 기준을 함께 안내해 주세요.');
+        } else if(u === 'partial'){
+          P.push('상품을 일부 확인만 하고 사용 흔적은 없습니다.',
+            '해외몰 반품 정책상 반품이 가능한지 확인해 주시고, 가능하다면 반품 절차와 비용을 안내해 주세요.');
+        } else {
+          P.push('상품을 개봉·사용한 점은 알고 있습니다.',
+            '반품이 어렵다면 부분 보상이나 교환 등 가능한 방법이 있는지 안내해 주세요.');
+        }
+      } else if(r === 'defect' || r === 'mismatch'){
+        P.push(r === 'defect' ? '도착한 상품이 파손·불량이거나 주문과 다릅니다. (내용: ______________________ / 사진·영상 첨부)' : '주문·광고와 다른 상품이 왔습니다. (다른 점: ______________________ / 사진 첨부)',
+          '사진·영상 증빙을 첨부합니다. 환불 또는 재발송을 요청드리며, 해결되지 않으면 플랫폼 분쟁 조정과 카드사 이의제기를 진행할 예정입니다.');
+      } else {
+        if(u === 'unused'){
+          P.push('이번 결제분을 전혀 이용하지 않았습니다.',
+            '구독을 해지하고 결제 금액 ' + amount + '의 환불을 요청드립니다.');
+        } else if(u === 'partial'){
+          P.push('이번 결제분을 일부만 이용했습니다.',
+            '남은 기간에 대한 환불과 구독 해지를 요청드립니다.');
+        } else {
+          P.push('이번 결제분을 모두 이용한 것은 알고 있습니다.',
+            '다음 결제가 나가지 않도록 구독 해지 방법을 안내해 주세요.');
+        }
+      }
+    }
+
+    else { /* travel */
+      if(r === 'mind'){
+        P.push('약관에 따라 예약을 취소하고 싶습니다.',
+          '취소 수수료와 환불 기준, 환불 가능 금액을 안내해 주세요. 결제 금액은 ' + amount + '입니다.');
+      } else if(r === 'defect'){
+        P.push('예약한 서비스가 제대로 제공되지 않았거나 하자가 있었습니다. (내용: ______________________ / 사진·기록 첨부)',
+          '환불과 보상을 요청드립니다. 확인 후 처리 방안을 회신해 주세요.');
+      } else if(r === 'mismatch'){
+        P.push('예약 내용과 다른 서비스가 제공되었습니다. (다른 점: ______________________ / 사진 첨부)',
+          '환불 또는 차액 보상을 요청드립니다. 확인 후 회신해 주세요.');
+      } else {
+        P.push(u === 'unused' ? '결제만 되고 아직 이용하지 않았습니다.' : '예약을 일부 또는 모두 이용했습니다.',
+          '약관상 취소·환불이 가능한지 확인해 주시고, 가능한 경우 절차를 안내해 주세요.');
+      }
+    }
+
+    let closing;
+    if(t === 'secondhand') closing = '회신 기다리겠습니다. 감사합니다.';
+    else if(ev.verdict === 'hard') closing = '검토 후 회신 부탁드립니다. 감사합니다.';
+    else closing = '회신 부탁드립니다. ' + (dl ? '기한(' + dl + ') 안에 ' : '') + '처리가 어렵다면 1372 소비자상담센터 상담·피해구제를 이용할 수 있다는 점 참고 부탁드립니다.\n감사합니다.';
+
+    const head = '[환불 요청] ' + type.label + ' · ' + reason.label + '\n' +
+      dateStr + ' 구매 · 주문번호 ' + orderNo + ' · 결제 금액 ' + amount + '\n\n' +
+      '안녕하세요. ' + seller + ' 담당자님.\n' +
+      dateStr + '에 구매한 "' + product + '" 건으로 환불을 요청드립니다.';
+
+    return head + '\n\n' + P.join('\n\n') + '\n\n' + closing;
+  }
+
+  function requestStatement(s, ev){
+    if(s.reason === 'defect') return '결제 금액 전액 환불 및 손해배상 (또는 무상 수리·교환)';
+    if(s.reason === 'mismatch') return '결제 금액 전액 환불 및 반품 비용 사업자 부담';
+    if(s.type === 'membership') return s.usage === 'unused' ? '결제 금액 전액 환급' : '잔여 기간 일할 환급 (이용대금 10% 공제 기준)';
+    if(s.type === 'travel') return '환불 및 차액 보상 (약관 기준)';
+    if(ev.verdict === 'hard') return '환불 가능 여부 검토 및 대체 보상 (약관·경위 확인)';
+    return '결제 금액 전액 환불';
+  }
+
+  function buildDraft1372(s, ev, f){
+    const type = TYPE_MAP[s.type], reason = REASON_MAP[s.reason];
+    const seller = txt(f.seller, '판매처');
+    const product = txt(f.product, '상품');
+    const orderNo = txt(f.orderNo, '(주문번호)');
+    const amount = txt(f.amount, '(결제 금액)');
+    const dateStr = fmtDate(parseISO(s.date));
+    const todayStr = fmtDate(todayDate());
+    const ck = (f.checklist || []);
+    const basisLine = ev.basis.filter(b => b.k === '법령' || b.k === '기준').map(b => b.title.split(' — ')[0]).filter((v, i, a) => a.indexOf(v) === i).slice(0, 2).join(', ');
+
+    const lines = [];
+    lines.push('1372 소비자상담센터 피해구제 신청서 (초안)');
+    lines.push('');
+    lines.push('■ 신청인');
+    lines.push('· 성명: (본인 이름)');
+    lines.push('· 연락처: (휴대폰 번호)');
+    lines.push('· 이메일: (선택)');
+    lines.push('');
+    lines.push('■ 피신청인');
+    lines.push('· 사업자명: ' + seller);
+    lines.push('· 연락처: (사업자 연락처)');
+    lines.push('· 거래 형태: ' + type.label);
+    lines.push('');
+    lines.push('■ 거래 및 피해 경위');
+    lines.push('· 거래일: ' + dateStr);
+    lines.push('· 상품·서비스: ' + product);
+    lines.push('· 주문번호: ' + orderNo);
+    lines.push('· 결제 금액: ' + amount);
+    lines.push('· 분쟁 사유: ' + reason.label + ' — ' + ev.headline);
+    lines.push('· 경위 요약:');
+    lines.push('  1) ' + dateStr + '에 위 상품·서비스를 거래(결제·수령)했습니다.');
+    lines.push('  2) ' + todayStr + ' 판매자에게 환불 요구문을 보냈고, 회신은 (없음 / 거절 / 부분 거절)입니다.');
+    lines.push('  3) 판매자와 합의가 되지 않아 1372 소비자상담센터에 상담·피해구제를 신청합니다.');
+    lines.push('');
+    lines.push('■ 요청 사항');
+    lines.push('· ' + requestStatement(s, ev) + ' (' + amount + ')');
+    lines.push('');
+    lines.push('■ 근거 법령·기준');
+    lines.push('· 전자상거래 등에서의 소비자보호에 관한 법률 제17조(청약철회), 제18조(환급)');
+    lines.push('· 공정거래위원회 「소비자분쟁해결기준」');
+    if(basisLine) lines.push('· 이 사건 판정 근거: ' + basisLine);
+    lines.push('');
+    lines.push('■ 첨부 증빙 체크리스트');
+    CHECKLIST.forEach((item, i) => lines.push((ck[i] ? '[✓] ' : '[ ] ') + item));
+    lines.push('');
+    lines.push('※ 위 내용은 사실대로 적었습니다.');
+    lines.push(todayStr);
+    lines.push('신청인: ____________________ (서명)');
+    return lines.join('\n');
+  }
+
+  /* ────────────────────────────
+     도구 패널
+     ──────────────────────────── */
+  function renderTools(){
+    if(!current) return;
+    fSeller.value = state.draft.seller || '';
+    fProduct.value = state.draft.product || '';
+    fOrder.value = state.draft.orderNo || '';
+    fAmount.value = state.draft.amount || '';
+    renderChecklist();
+    renderDemand();
+    renderDraft();
+  }
+  function renderDemand(){
+    if(!current) return;
+    demandText.textContent = buildDemandMessage(current.sel, current.ev, state.draft);
+  }
+  function renderDraft(){
+    if(!current) return;
+    draftText.textContent = buildDraft1372(current.sel, current.ev, state.draft);
+  }
+  function renderChecklist(){
+    checklistEl.innerHTML = '';
+    CHECKLIST.forEach((item, i) => {
+      const li = document.createElement('li');
+      const id = 'ck' + i;
+      const checked = !!(state.draft.checklist && state.draft.checklist[i]);
+      li.innerHTML = '<label for="' + id + '"><input type="checkbox" id="' + id + '" data-ck="' + i + '"' + (checked ? ' checked' : '') + '><span>' + esc(item) + '</span></label>';
+      checklistEl.appendChild(li);
+    });
+  }
+
+  function onDraftInput(){
+    state.draft.seller = fSeller.value;
+    state.draft.product = fProduct.value;
+    state.draft.orderNo = fOrder.value;
+    state.draft.amount = fAmount.value;
+    saveState();
+    renderDemand();
+    renderDraft();
+    syncActiveCase();
+  }
+  function syncActiveCase(){
+    if(!current || !current.caseId) return;
+    const c = state.cases.find(x => x.id === current.caseId);
+    if(!c) return;
+    c.seller = state.draft.seller; c.product = state.draft.product; c.orderNo = state.draft.orderNo; c.amount = state.draft.amount;
+    c.checklist = state.draft.checklist.slice();
+    c.updatedAt = new Date().toISOString();
+    saveState();
+    renderCases();
+  }
+
+  async function copyText(text, statusEl){
+    let ok = false;
+    try{
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        await navigator.clipboard.writeText(text);
+        ok = true;
+      }
+    }catch(e){ ok = false; }
+    if(!ok){
+      try{
+        const ta = document.createElement('textarea');
+        ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.left = '-9999px';
+        document.body.appendChild(ta); ta.select();
+        ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+      }catch(e){ ok = false; }
+    }
+    statusEl.textContent = ok ? '복사했어요 ✓' : '복사가 안 됐어요. 문서를 길게 눌러 직접 복사해 주세요.';
+    toast(ok ? '클립보드에 복사했어요' : '직접 선택해서 복사해 주세요');
+    setTimeout(() => { statusEl.textContent = ''; }, 3200);
+    return ok;
+  }
+
+  /* ────────────────────────────
+     사건함
+     ──────────────────────────── */
+  function makeCase(id, s, ev){
+    const d = parseISO(s.date);
+    return {
+      id,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      sel: Object.assign({}, s),
+      verdict: ev.verdict, headline: ev.headline, summary: ev.summary,
+      deadline: ev.deadline, deadlineLabel: ev.deadlineLabel,
+      basis: ev.basis.map(b => ({k:b.k, title:b.title, body:b.body})),
+      caution: ev.caution || '',
+      title: TYPE_MAP[s.type].label + ' · ' + REASON_MAP[s.reason].label,
+      seller: state.draft.seller || '', product: state.draft.product || '', orderNo: state.draft.orderNo || '', amount: state.draft.amount || '',
+      status: 0,
+      checklist: (state.draft.checklist || []).slice()
+    };
+  }
+
+  function trackCurrent(){
+    if(!current) return;
+    const existing = current.caseId && state.cases.find(c => c.id === current.caseId);
+    if(existing){
+      existing.seller = state.draft.seller || ''; existing.product = state.draft.product || ''; existing.orderNo = state.draft.orderNo || ''; existing.amount = state.draft.amount || '';
+      existing.checklist = (state.draft.checklist || []).slice();
+      existing.updatedAt = new Date().toISOString();
+      saveState();
+      renderCases();
+      updateTrackButton();
+      document.getElementById('cases').scrollIntoView({behavior:'smooth', block:'start'});
+      return;
+    }
+    const id = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+    state.cases.unshift(makeCase(id, current.sel, current.ev));
+    current.caseId = id;
+    saveState();
+    renderCases();
+    updateTrackButton();
+    toast('사건함에 저장했어요. 기한과 진행 단계를 여기서 추적해요.');
+    document.getElementById('cases').scrollIntoView({behavior:'smooth', block:'start'});
+  }
+
+  function updateCaseStatus(id, status){
+    const c = state.cases.find(x => x.id === id);
+    if(!c) return;
+    c.status = status;
+    c.updatedAt = new Date().toISOString();
+    saveState();
+    renderCases();
+  }
+
+  function loadCase(id){
+    const c = state.cases.find(x => x.id === id);
+    if(!c) return;
+    sel = Object.assign({}, c.sel);
+    state.draft = {
+      seller: c.seller || '', product: c.product || '', orderNo: c.orderNo || '', amount: c.amount || '',
+      checklist: (c.checklist && c.checklist.length === CHECKLIST.length) ? c.checklist.slice() : CHECKLIST.map(() => false)
+    };
+    saveState();
+    current = {sel: Object.assign({}, sel), ev: evaluate(sel), caseId: id};
+    wizard.hidden = true; resultSec.hidden = false; toolsSec.hidden = false;
+    renderResult(); renderTools();
+    resultSec.scrollIntoView({behavior:'smooth', block:'start'});
+    toast('저장해 둔 판정을 불러왔어요');
+  }
+
+  function deleteCase(id){
+    state.cases = state.cases.filter(c => c.id !== id);
+    if(current && current.caseId === id){ current.caseId = null; updateTrackButton(); }
+    saveState();
+    renderCases();
+    toast('사건을 삭제했어요');
+  }
+
+  function renderCases(){
+    caseCount.textContent = String(state.cases.length);
+    caseCount.classList.toggle('is-zero', state.cases.length === 0);
+    caseEmpty.hidden = state.cases.length > 0;
+    caseList.innerHTML = '';
+    state.cases.forEach(c => {
+      const dd = ddayInfo(c.deadline);
+      const art = document.createElement('article');
+      art.className = 'case-card';
+      art.dataset.id = c.id;
+      const ddCls = dd.kind === 'today' ? ' is-today' : dd.kind === 'passed' ? ' is-passed' : dd.kind === 'none' ? ' is-none' : '';
+      const subBits = [];
+      if(c.product) subBits.push(c.product);
+      if(c.orderNo) subBits.push('주문 ' + c.orderNo);
+      if(c.amount) subBits.push(c.amount);
+      subBits.push((TYPE_MAP[c.sel.type] ? TYPE_MAP[c.sel.type].dateCap : '받은 날') + ' ' + fmtDate(parseISO(c.sel.date)));
+      const stages = STATUS.map((name, i) => '<button type="button" class="stage' + (i < c.status ? ' is-done' : '') + (i === c.status ? ' is-on' : '') + '" data-stage="' + i + '" aria-pressed="' + (i === c.status) + '">' + esc(name) + '</button>').join('');
+      art.innerHTML =
+        '<div class="case-main">' +
+          '<div class="case-top"><span class="verdict-pill p-' + esc(c.verdict) + '">' + esc(VERDICT_LABEL[c.verdict] || c.verdict) + '</span></div>' +
+          '<h3 class="case-title">' + esc(c.title) + '</h3>' +
+          '<p class="case-sub">' + esc(subBits.join(' · ')) + '</p>' +
+          '<div class="case-deadline-row">' +
+            '<div class="case-dday' + ddCls + '"><span class="cap">청약철회 기한</span><strong>' + esc(dd.text) + '</strong></div>' +
+            '<div class="case-deadline-text">' + (c.deadline ? esc(fmtDate(parseISO(c.deadline))) : '법정 기한 없음') + '<span>' + esc(c.deadlineLabel || '') + (c.deadline ? ' · ' + esc(dd.sub) : '') + '</span></div>' +
+          '</div>' +
+          '<div class="stepper" role="group" aria-label="진행 단계">' + stages + '</div>' +
+          '<p class="case-hint">' + esc(STATUS_HINT[c.status] || '') + '</p>' +
+        '</div>' +
+        '<div class="case-actions">' +
+          '<button type="button" class="btn btn-soft btn-small" data-act="print">증거 요약 인쇄 (A4)</button>' +
+          '<button type="button" class="btn btn-soft btn-small" data-act="load">판정 불러오기</button>' +
+          '<button type="button" class="btn btn-text btn-small btn-danger" data-act="delete">삭제</button>' +
+        '</div>';
+      caseList.appendChild(art);
+    });
+  }
+
+  /* ────────────────────────────
+     A4 증거 요약 인쇄 뷰
+     ──────────────────────────── */
+  function buildPrintHTMLForCase(c){
+    const type = TYPE_MAP[c.sel.type], reason = REASON_MAP[c.sel.reason];
+    const dd = ddayInfo(c.deadline);
+    const evLike = {verdict:c.verdict, headline:c.headline, summary:c.summary, deadline:c.deadline, deadlineLabel:c.deadlineLabel, basis:c.basis || [], caution:c.caution, in7:false, in3m:false};
+    const f = {seller:c.seller, product:c.product, orderNo:c.orderNo, amount:c.amount, checklist:c.checklist || []};
+    const demand = buildDemandMessage(c.sel, evLike, f);
+    const draft = buildDraft1372(c.sel, evLike, f);
+    const usageLabel = (USAGE_GROUPS[(type || {}).usageGroup || 'goods'] || USAGE_GROUPS.goods).find(u => u.id === c.sel.usage);
+    const basisLis = (c.basis || []).map(b => '<li><strong>' + esc(b.title) + '</strong> — ' + esc(b.body) + '</li>').join('') +
+      (c.caution ? '<li><strong>주의점</strong> — ' + esc(c.caution) + '</li>' : '');
+    const ckLis = CHECKLIST.map((item, i) => '<li>' + ((c.checklist && c.checklist[i]) ? '☑' : '☐') + ' ' + esc(item) + '</li>').join('');
+    const sellerTxt = txt(c.seller, '판매처'), productTxt = txt(c.product, '상품'), orderTxt = txt(c.orderNo, '(미입력)'), amountTxt = txt(c.amount, '(미입력)');
+    return '' +
+      '<header class="p-head">' +
+        '<p class="p-kicker">환불 판정소 · 환불 분쟁 증거 요약</p>' +
+        '<h1 class="p-title">' + esc(c.title) + '</h1>' +
+        '<p class="p-meta">출력일 ' + fmtDate(todayDate()) + ' · 판정 ' + esc(VERDICT_LABEL[c.verdict] || c.verdict) + ' · 진행 단계 ' + esc(STATUS[c.status] || '준비') + '</p>' +
+      '</header>' +
+      '<section class="p-grid">' +
+        '<div><span>구매 유형</span><strong>' + esc(type ? type.label : '') + '</strong></div>' +
+        '<div><span>환불 사유</span><strong>' + esc(reason ? reason.label : '') + '</strong></div>' +
+        '<div><span>' + esc(type ? type.dateCap : '받은 날') + '</span><strong>' + esc(fmtDate(parseISO(c.sel.date))) + '</strong></div>' +
+        '<div><span>개봉·사용</span><strong>' + esc(usageLabel ? usageLabel.label : '') + '</strong></div>' +
+        '<div><span>청약철회 기한</span><strong>' + (c.deadline ? esc(fmtDate(parseISO(c.deadline))) + ' (' + esc(dd.text) + ')' : '법정 기한 없음') + '</strong></div>' +
+        '<div><span>판매처 / 주문</span><strong>' + esc(sellerTxt) + ' / ' + esc(orderTxt) + '</strong></div>' +
+        '<div><span>상품·서비스</span><strong>' + esc(productTxt) + '</strong></div>' +
+        '<div><span>결제 금액</span><strong>' + esc(amountTxt) + '</strong></div>' +
+        '<div><span>기한 기준</span><strong>' + esc(c.deadlineLabel || '') + '</strong></div>' +
+      '</section>' +
+      '<section class="p-section"><h2>판정 결과</h2>' +
+        '<p class="p-verdict">' + esc(VERDICT_LABEL[c.verdict] || c.verdict) + ' — ' + esc(c.headline) + '</p>' +
+        '<p>' + esc(c.summary) + '</p>' +
+      '</section>' +
+      '<section class="p-section"><h2>판정 근거</h2><ol>' + basisLis + '</ol></section>' +
+      '<section class="p-section"><h2>판매자에게 보낸 요구문</h2><pre class="p-doc">' + esc(demand) + '</pre></section>' +
+      '<section class="p-section"><h2>1372 소비자상담센터 피해구제 신청서 초안</h2><pre class="p-doc">' + esc(draft) + '</pre></section>' +
+      '<section class="p-section"><h2>증빙 체크리스트</h2><ul class="p-ck">' + ckLis + '</ul></section>' +
+      '<footer class="p-foot">※ 이 문서는 전자상거래 등에서의 소비자보호에 관한 법률과 공정거래위원회 「소비자분쟁해결기준」의 일반 원칙을 바탕으로 정리한 참고 자료이며 법률 자문이 아닙니다. 상담: 국번 없이 1372(소비자상담센터). · 환불 판정소 v0.1.0 · zciop · MIT</footer>';
+  }
+
+  function printCase(id){
+    const c = state.cases.find(x => x.id === id);
+    if(!c) return;
+    $('print-view').innerHTML = buildPrintHTMLForCase(c);
+    window.print();
+  }
+
+  /* ────────────────────────────
+     이벤트 연결
+     ──────────────────────────── */
+  stepBar.addEventListener('click', e => {
+    const b = e.target.closest('.step-btn');
+    if(!b || b.disabled) return;
+    const g = Number(b.dataset.go);
+    if(g === 1 || (g === 2 && sel.type) || (g === 3 && sel.type) || (g === 4 && sel.type && sel.reason)) showStep(g);
+  });
+  wizard.addEventListener('click', e => {
+    const back = e.target.closest('[data-back]');
+    if(back){ showStep(Math.max(1, step - 1)); }
+  });
+  dateInput.addEventListener('input', () => {
+    sel.date = dateInput.value || '';
+    buildDateChips();
+    updateDateFeedback();
+    dateNext.disabled = !sel.date;
+  });
+  useDateInput.addEventListener('input', () => { sel.useDate = useDateInput.value || ''; });
+  dateNext.addEventListener('click', () => {
+    if(!sel.date){ dateFeedback.textContent = '날짜를 먼저 골라 주세요.'; dateFeedback.classList.add('is-warn'); return; }
+    if(diffDays(parseISO(sel.date), todayDate()) < 0){ dateFeedback.textContent = '오늘 이후 날짜는 고를 수 없어요.'; dateFeedback.classList.add('is-warn'); return; }
+    showStep(4);
+  });
+
+  $('restartBtn').addEventListener('click', restart);
+  $('trackBtn').addEventListener('click', trackCurrent);
+  $('toDemandBtn').addEventListener('click', () => $('demand').scrollIntoView({behavior:'smooth', block:'start'}));
+  $('toDraftBtn').addEventListener('click', () => $('draft1372').scrollIntoView({behavior:'smooth', block:'start'}));
+  $('navCases').addEventListener('click', () => $('cases').scrollIntoView({behavior:'smooth', block:'start'}));
+
+  [fSeller, fProduct, fOrder, fAmount].forEach(inp => inp.addEventListener('input', onDraftInput));
+  checklistEl.addEventListener('change', e => {
+    const cb = e.target.closest('input[data-ck]');
+    if(!cb) return;
+    const i = Number(cb.dataset.ck);
+    state.draft.checklist[i] = cb.checked;
+    saveState();
+    renderDraft();
+    syncActiveCase();
+  });
+
+  $('copyDemand').addEventListener('click', () => copyText(demandText.textContent, $('copyDemandStatus')));
+  $('copyDraft').addEventListener('click', () => copyText(draftText.textContent, $('copyDraftStatus')));
+
+  caseList.addEventListener('click', e => {
+    const art = e.target.closest('.case-card');
+    if(!art) return;
+    const id = art.dataset.id;
+    const stage = e.target.closest('[data-stage]');
+    if(stage){ updateCaseStatus(id, Number(stage.dataset.stage)); return; }
+    const act = e.target.closest('[data-act]');
+    if(!act) return;
+    if(act.dataset.act === 'print'){ printCase(id); }
+    else if(act.dataset.act === 'load'){ loadCase(id); }
+    else if(act.dataset.act === 'delete'){
+      if(!act.classList.contains('is-armed')){
+        act.classList.add('is-armed'); act.textContent = '한 번 더 누르면 삭제';
+        setTimeout(() => { if(document.body.contains(act)){ act.classList.remove('is-armed'); act.textContent = '삭제'; } }, 3000);
+      } else {
+        deleteCase(id);
+      }
+    }
+  });
+
+  /* ────────────────────────────
+     초기화
+     ──────────────────────────── */
+  loadState();
+  fSeller.value = state.draft.seller || '';
+  fProduct.value = state.draft.product || '';
+  fOrder.value = state.draft.orderNo || '';
+  fAmount.value = state.draft.amount || '';
+  renderTypes();
+  renderReasons();
+  syncTypeDependent();
+  renderChecklist();
+  markChecked(typeOpts, 'type', null);
+  markChecked(reasonOpts, 'reason', null);
+  showStep(1);
+  renderCases();
+})();
+</script>
+</body>
+</html>

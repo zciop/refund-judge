@@ -1,0 +1,4 @@
+test-artifacts/
+e2e-shots/
+__pycache__/
+.DS_Store
