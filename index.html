@@ -413,6 +413,22 @@ a{color:inherit;}
   .foot{margin-top:60px;padding-bottom:44px;}
 }
 
+
+  /* ── v2: 증빙 체크리스트 진행률 · 완료 저장 ───────────── */
+  .ck-progress{margin-top:14px;padding:14px 16px;border-radius:16px;background:var(--forest-soft);border:1px solid rgba(59,90,75,.16);}
+  .ck-bar{height:8px;border-radius:999px;background:rgba(59,90,75,.16);overflow:hidden;}
+  .ck-bar>i{display:block;height:100%;width:0%;border-radius:999px;background:var(--forest);transition:width .3s ease;}
+  .ck-progress.is-done{background:#E4F0E6;}
+  .ck-progress.is-done .ck-bar>i{background:var(--forest-deep);}
+  .ck-progress-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:10px;}
+  .ck-progress-text{margin:0;font-size:14px;font-weight:700;color:var(--forest-deep);line-height:1.5;}
+  .ck-progress-text b{font-weight:900;font-variant-numeric:tabular-nums;}
+  .ck-progress-text span{font-weight:600;color:var(--ink-mute, #6E7A6C);}
+  .ck-progress .btn{min-height:42px;padding:9px 14px;font-size:13.8px;}
+  @media (max-width:560px){
+    .ck-progress-row .btn{width:100%;}
+  }
+
 /* ── A4 인쇄용 증거 요약 ─────────────────────────────── */
 @media print{
   @page{size:A4;margin:15mm 14mm;}
@@ -574,7 +590,7 @@ a{color:inherit;}
     </section>
 
     <!-- ── 도구: 요구문 · 1372 초안 ── -->
-    <section id="tools" class="tools" hidden aria-label="요구문과 1372 신청서 초안">
+    <section id="tools" class="tools" hidden aria-label="요구문·환불 요청서·내용증명·1372 신청서 초안">
       <article class="tool-card" id="demand">
         <p class="tool-kicker">판매자에게 보낼</p>
         <h2>환불 요구문</h2>
@@ -588,6 +604,7 @@ a{color:inherit;}
         <pre class="doc-box" id="demandText" tabindex="0" aria-label="환불 요구문"></pre>
         <div class="tool-actions">
           <button type="button" class="btn btn-primary btn-small" id="copyDemand">요구문 복사</button>
+          <button type="button" class="btn btn-soft btn-small" data-print-doc="demand">인쇄하기 (A4)</button>
           <span class="copy-status" id="copyDemandStatus" role="status"></span>
         </div>
       </article>
@@ -599,10 +616,43 @@ a{color:inherit;}
         <pre class="doc-box" id="draftText" tabindex="0" aria-label="1372 피해구제 신청서 초안"></pre>
         <div class="tool-actions">
           <button type="button" class="btn btn-primary btn-small" id="copyDraft">신청서 초안 복사</button>
+          <button type="button" class="btn btn-soft btn-small" data-print-doc="draft">인쇄하기 (A4)</button>
           <span class="copy-status" id="copyDraftStatus" role="status"></span>
         </div>
         <p class="checklist-cap">첨부 증빙 체크리스트 — 있는 것부터 체크해 두면 초안에 반영돼요</p>
         <ul class="checklist" id="checklist"></ul>
+        <div class="ck-progress" id="ckProgressBox">
+          <div class="ck-bar" role="progressbar" aria-valuemin="0" aria-valuemax="7" aria-valuenow="0" id="ckBarOuter"><i id="ckBar"></i></div>
+          <div class="ck-progress-row">
+            <p class="ck-progress-text"><b id="ckCount">0 / 7</b> 준비됨 · <span id="ckSavedAt">아직 저장 전</span></p>
+            <button type="button" class="btn btn-soft btn-small" id="ckSave">체크 완료 저장</button>
+            <span class="copy-status" id="ckStatus" role="status"></span>
+          </div>
+        </div>
+      </article>
+
+      <article class="tool-card" id="requestDoc">
+        <p class="tool-kicker">소장·기관 제출용</p>
+        <h2>환불 요청서 (정식 양식)</h2>
+        <p class="tool-sub">요청인·판매자·거래 내용·요청 사유·요청 내용을 표로 정리한 1장짜리 환불 요청서예요. 내용증명·1372 신청서의 첨부 서류로도 쓸 수 있어요.</p>
+        <pre class="doc-box" id="requestText" tabindex="0" aria-label="환불 요청서"></pre>
+        <div class="tool-actions">
+          <button type="button" class="btn btn-primary btn-small" id="copyRequest">요청서 복사</button>
+          <button type="button" class="btn btn-soft btn-small" data-print-doc="request">인쇄하기 (A4)</button>
+          <span class="copy-status" id="copyRequestStatus" role="status"></span>
+        </div>
+      </article>
+
+      <article class="tool-card" id="proofDoc">
+        <p class="tool-kicker">보내기 전 최종 단계</p>
+        <h2>내용증명 초안 (최고장)</h2>
+        <p class="tool-sub">우체국 내용증명으로 보낼 때 그대로 쓸 수 있는 초안이에요. ‘언제까지’와 ‘이행하지 않으면 어떤 조치를 취하겠다’는 문장이 들어가요.</p>
+        <pre class="doc-box" id="proofText" tabindex="0" aria-label="내용증명 초안"></pre>
+        <div class="tool-actions">
+          <button type="button" class="btn btn-primary btn-small" id="copyProof">내용증명 복사</button>
+          <button type="button" class="btn btn-soft btn-small" data-print-doc="proof">인쇄하기 (A4)</button>
+          <span class="copy-status" id="copyProofStatus" role="status"></span>
+        </div>
       </article>
     </section>
 
@@ -1215,7 +1265,7 @@ transition:border-color .15s ease,background .15s ease,transform .12s ease;-webk
      상태 · 저장
      ──────────────────────────── */
   const KEY = 'refund-judge:v1';
-  const defaultDraft = () => ({seller:'', product:'', orderNo:'', amount:'', checklist:[false,false,false,false,false,false,false]});
+  const defaultDraft = () => ({seller:'', product:'', orderNo:'', amount:'', checklist:[false,false,false,false,false,false,false], checklistSavedAt:''});
   let state = {cases:[], draft: defaultDraft()};
   let sel = {};
   let step = 1;
@@ -1738,6 +1788,119 @@ transition:border-color .15s ease,background .15s ease,transform .12s ease;-webk
     return lines.join('\n');
   }
 
+
+  function usageLabelOf(s){
+    const type = TYPE_MAP[s.type];
+    const u = (USAGE_GROUPS[(type || {}).usageGroup || 'goods'] || USAGE_GROUPS.goods).find(x => x.id === s.usage);
+    return u ? u.label : '—';
+  }
+  function basisShort(ev){
+    return ev.basis.filter(b => b.k === '법령' || b.k === '기준').map(b => b.title.split(' — ')[0]).filter((v, i, a) => a.indexOf(v) === i).slice(0, 2).join(', ');
+  }
+
+  /* 환불 요청서 (정식 양식) — v2 */
+  function buildRefundRequestDoc(s, ev, f){
+    const type = TYPE_MAP[s.type], reason = REASON_MAP[s.reason];
+    const seller = txt(f.seller, '판매처');
+    const product = txt(f.product, '상품');
+    const orderNo = txt(f.orderNo, '(주문번호)');
+    const amount = txt(f.amount, '(결제 금액)');
+    const dateStr = fmtDate(parseISO(s.date));
+    const todayStr = fmtDate(todayDate());
+    const ck = (f.checklist || []);
+    const dl = ev.deadline ? fmtDate(parseISO(ev.deadline)) : '';
+    const base = basisShort(ev);
+
+    const L = [];
+    L.push('환불 요청서');
+    L.push('');
+    L.push('■ 요청인 (소비자)');
+    L.push('· 성명: (본인 이름)');
+    L.push('· 연락처: (휴대폰 번호)');
+    L.push('· 이메일: (선택)');
+    L.push('');
+    L.push('■ 피요청인 (판매자)');
+    L.push('· 상호: ' + seller);
+    L.push('· 담당 부서·연락처: (사업자 연락처)');
+    L.push('');
+    L.push('■ 거래 내용');
+    L.push('· 거래 유형: ' + type.label);
+    L.push('· 상품·서비스: ' + product);
+    L.push('· 주문번호: ' + orderNo);
+    L.push('· 결제 금액: ' + amount);
+    L.push('· ' + type.dateCap + ': ' + dateStr);
+    L.push('· 개봉·사용 여부: ' + usageLabelOf(s));
+    L.push('');
+    L.push('■ 요청 사유');
+    L.push('· 구분: ' + reason.label + ' — ' + ev.headline);
+    L.push('· 상세: (예: 상품을 아직 개봉하지 않았습니다. / 상세페이지와 실제 상품이 달랐습니다.)');
+    L.push('');
+    L.push('■ 요청 내용');
+    L.push('1. ' + requestStatement(s, ev) + ' (' + amount + ')');
+    if(s.reason === 'defect' || s.reason === 'mismatch') L.push('2. 반품·회수 배송비: 판매자(사업자) 부담');
+    else L.push('2. 반품 배송비: 소비자 부담 (단순 변심의 경우)');
+    L.push('3. 회신 기한: ' + (dl || todayStr + '부터 7일 이내'));
+    L.push('');
+    L.push('■ 근거 법령·기준');
+    L.push('· 전자상거래 등에서의 소비자보호에 관한 법률 제17조(청약철회), 제18조(환급)');
+    L.push('· 공정거래위원회 「소비자분쟁해결기준」');
+    if(base) L.push('· 이 사건 판정 근거: ' + base);
+    L.push('');
+    L.push('■ 첨부 서류');
+    CHECKLIST.forEach((item, i) => L.push((ck[i] ? '[✓] ' : '[ ] ') + item));
+    L.push('');
+    L.push('위와 같이 환불을 요청합니다.');
+    L.push('');
+    L.push(todayStr);
+    L.push('요청인: ____________________ (서명)');
+    return L.join('\n');
+  }
+
+  /* 내용증명 (최고장) 초안 — v2 */
+  function buildContentProof(s, ev, f){
+    const type = TYPE_MAP[s.type], reason = REASON_MAP[s.reason];
+    const seller = txt(f.seller, '판매처');
+    const product = txt(f.product, '상품');
+    const orderNo = txt(f.orderNo, '(주문번호)');
+    const amount = txt(f.amount, '(결제 금액)');
+    const dateStr = fmtDate(parseISO(s.date));
+    const todayStr = fmtDate(todayDate());
+    const dl = ev.deadline ? fmtDate(parseISO(ev.deadline)) : '이 내용증명을 받은 날부터 7일';
+    const base = basisShort(ev);
+    const req = requestStatement(s, ev);
+
+    const L = [];
+    L.push('내용증명 (최고장)');
+    L.push('');
+    L.push('수신인: ' + seller + ' 대표자 귀하');
+    L.push('            (주소: ______________________________________)');
+    L.push('');
+    L.push('발신인: (본인 이름)');
+    L.push('            (주소: ______________________________________)');
+    L.push('            (연락처: ______________________)');
+    L.push('');
+    L.push('제 목: ' + product + ' 환불 및 대금 반환 청구의 건 (주문번호 ' + orderNo + ')');
+    L.push('');
+    L.push('1. 본인은 ' + dateStr + ' 귀사로부터 “' + product + '”(주문번호 ' + orderNo + ')을(를) 구매하고, 결제 금액 ' + amount + '을(를) 지급하였습니다.');
+    L.push('2. 위 거래는 ' + type.label + ' 거래로, 본인은 ' + reason.label + ' 사유로 ' + ev.headline + '라고 판단하여 환불을 요청드렸습니다.');
+    L.push('   · 판정 요지: ' + ev.headline);
+    L.push('   · ' + ev.summary);
+    L.push('3. 이에 본인은 귀사에 대하여 ' + dl + ' 까지 ' + req + '을(를) 이행하여 주실 것을 최고합니다.');
+    L.push('4. 정당한 사유 없이 위 기한까지 이행되지 않을 경우, 본인은 1372 소비자상담센터 피해구제 신청, 소비자분쟁조정위원회 조정 신청 및 법적 절차를 진행할 예정임을 통고합니다.');
+    L.push('');
+    L.push('■ 근거 법령·기준');
+    L.push('· 전자상거래 등에서의 소비자보호에 관한 법률 제17조(청약철회), 제18조(환급)');
+    L.push('· 공정거래위원회 「소비자분쟁해결기준」');
+    if(base) L.push('· 이 사건 판정 근거: ' + base);
+    L.push('');
+    L.push('※ 첨부: 거래 내역·결제 영수증·대화 캡처 등 증빙 사본 (해당 항목에 표시)');
+    CHECKLIST.forEach((item, i) => { if((f.checklist || [])[i]) L.push('   · ' + item); });
+    L.push('');
+    L.push(todayStr);
+    L.push('발신인: ____________________ (서명 또는 날인)');
+    return L.join('\n');
+  }
+
   /* ────────────────────────────
      도구 패널
      ──────────────────────────── */
@@ -1748,8 +1911,11 @@ transition:border-color .15s ease,background .15s ease,transform .12s ease;-webk
     fOrder.value = state.draft.orderNo || '';
     fAmount.value = state.draft.amount || '';
     renderChecklist();
+    renderChecklistProgress();
     renderDemand();
     renderDraft();
+    renderRequestDoc();
+    renderProofDoc();
   }
   function renderDemand(){
     if(!current) return;
@@ -1758,6 +1924,51 @@ transition:border-color .15s ease,background .15s ease,transform .12s ease;-webk
   function renderDraft(){
     if(!current) return;
     draftText.textContent = buildDraft1372(current.sel, current.ev, state.draft);
+  }
+  function renderRequestDoc(){
+    if(!current) return;
+    const el = $('requestText');
+    if(el) el.textContent = buildRefundRequestDoc(current.sel, current.ev, state.draft);
+  }
+  function renderProofDoc(){
+    if(!current) return;
+    const el = $('proofText');
+    if(el) el.textContent = buildContentProof(current.sel, current.ev, state.draft);
+  }
+  function fmtSavedAt(iso){
+    if(!iso) return '';
+    const d = new Date(iso);
+    if(isNaN(d.getTime())) return '';
+    const p2 = n => String(n).padStart(2,'0');
+    return d.getFullYear() + '-' + p2(d.getMonth()+1) + '-' + p2(d.getDate()) + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes());
+  }
+  function renderChecklistProgress(){
+    const box = $('ckProgressBox');
+    if(!box) return;
+    const ck = state.draft.checklist || [];
+    const done = CHECKLIST.filter((_, i) => ck[i]).length;
+    const total = CHECKLIST.length;
+    $('ckCount').textContent = done + ' / ' + total;
+    $('ckBar').style.width = Math.round(done / total * 100) + '%';
+    $('ckBarOuter').setAttribute('aria-valuenow', String(done));
+    box.classList.toggle('is-done', done === total);
+    const savedAt = state.draft.checklistSavedAt || '';
+    const el = $('ckSavedAt');
+    if(savedAt) el.textContent = '마지막 저장 ' + fmtSavedAt(savedAt) + (done === total ? ' · 모든 증빙 준비 완료 ✓' : '');
+    else el.textContent = done === total ? '모든 증빙 준비 완료 — 저장해 두세요 ✓' : '아직 저장 전';
+  }
+  function saveChecklistProgress(){
+    state.draft.checklistSavedAt = new Date().toISOString();
+    saveState();
+    if(current && current.caseId){
+      const c = state.cases.find(x => x.id === current.caseId);
+      if(c){ c.checklist = (state.draft.checklist || []).slice(); c.checklistSavedAt = state.draft.checklistSavedAt; c.updatedAt = new Date().toISOString(); saveState(); renderCases(); }
+    }
+    renderChecklistProgress();
+    const done = (state.draft.checklist || []).filter(Boolean).length;
+    $('ckStatus').textContent = done === CHECKLIST.length ? '증빙 7/7 저장됨 ✓' : '증빙 ' + done + '/' + CHECKLIST.length + ' 저장됨 ✓';
+    toast(done === CHECKLIST.length ? '증빙 체크리스트를 모두 저장했어요 ✓' : '체크한 증빙(' + done + '/' + CHECKLIST.length + ')을 저장했어요');
+    setTimeout(() => { const st = $('ckStatus'); if(st) st.textContent = ''; }, 3200);
   }
   function renderChecklist(){
     checklistEl.innerHTML = '';
@@ -1778,6 +1989,8 @@ transition:border-color .15s ease,background .15s ease,transform .12s ease;-webk
     saveState();
     renderDemand();
     renderDraft();
+    renderRequestDoc();
+    renderProofDoc();
     syncActiveCase();
   }
   function syncActiveCase(){
@@ -1786,6 +1999,7 @@ transition:border-color .15s ease,background .15s ease,transform .12s ease;-webk
     if(!c) return;
     c.seller = state.draft.seller; c.product = state.draft.product; c.orderNo = state.draft.orderNo; c.amount = state.draft.amount;
     c.checklist = state.draft.checklist.slice();
+    c.checklistSavedAt = state.draft.checklistSavedAt || '';
     c.updatedAt = new Date().toISOString();
     saveState();
     renderCases();
@@ -1831,7 +2045,8 @@ transition:border-color .15s ease,background .15s ease,transform .12s ease;-webk
       title: TYPE_MAP[s.type].label + ' · ' + REASON_MAP[s.reason].label,
       seller: state.draft.seller || '', product: state.draft.product || '', orderNo: state.draft.orderNo || '', amount: state.draft.amount || '',
       status: 0,
-      checklist: (state.draft.checklist || []).slice()
+      checklist: (state.draft.checklist || []).slice(),
+      checklistSavedAt: state.draft.checklistSavedAt || ''
     };
   }
 
@@ -1841,6 +2056,7 @@ transition:border-color .15s ease,background .15s ease,transform .12s ease;-webk
     if(existing){
       existing.seller = state.draft.seller || ''; existing.product = state.draft.product || ''; existing.orderNo = state.draft.orderNo || ''; existing.amount = state.draft.amount || '';
       existing.checklist = (state.draft.checklist || []).slice();
+      existing.checklistSavedAt = state.draft.checklistSavedAt || '';
       existing.updatedAt = new Date().toISOString();
       saveState();
       renderCases();
@@ -1873,7 +2089,8 @@ transition:border-color .15s ease,background .15s ease,transform .12s ease;-webk
     sel = Object.assign({}, c.sel);
     state.draft = {
       seller: c.seller || '', product: c.product || '', orderNo: c.orderNo || '', amount: c.amount || '',
-      checklist: (c.checklist && c.checklist.length === CHECKLIST.length) ? c.checklist.slice() : CHECKLIST.map(() => false)
+      checklist: (c.checklist && c.checklist.length === CHECKLIST.length) ? c.checklist.slice() : CHECKLIST.map(() => false),
+      checklistSavedAt: c.checklistSavedAt || ''
     };
     saveState();
     current = {sel: Object.assign({}, sel), ev: evaluate(sel), caseId: id};
@@ -1927,6 +2144,52 @@ transition:border-color .15s ease,background .15s ease,transform .12s ease;-webk
         '</div>';
       caseList.appendChild(art);
     });
+  }
+
+  /* ────────────────────────────
+     현재 사건의 문서 1장 인쇄 (v2)
+     ──────────────────────────── */
+  const PRINT_DOC_META = {
+    demand:  { kicker:'환불 판정소 · 판매자에게 보낼 문서', title:'환불 요구문', note:'문자·이메일·채팅으로 보낼 요구문입니다. 보낸 화면을 캡처해 두세요.' },
+    draft:   { kicker:'환불 판정소 · 1372 소비자상담센터', title:'1372 피해구제 신청서 초안', note:'1372 상담·피해구제 신청 시 그대로 붙여 넣거나 인쇄해 첨부할 수 있어요.' },
+    request: { kicker:'환불 판정소 · 정식 양식', title:'환불 요청서', note:'요청인·판매자·거래 내용·요청 내용을 정리한 1장짜리 요청서입니다.' },
+    proof:   { kicker:'환불 판정소 · 최고장', title:'내용증명 (최고장) 초안', note:'우체국 내용증명으로 보낼 때 사용하는 초안입니다. 발송 전 내용을 사실과 맞게 다듬어 주세요.' }
+  };
+  function buildCurrentDocText(kind){
+    const s2 = current.sel, ev = current.ev, f = state.draft;
+    if(kind === 'demand') return buildDemandMessage(s2, ev, f);
+    if(kind === 'draft') return buildDraft1372(s2, ev, f);
+    if(kind === 'request') return buildRefundRequestDoc(s2, ev, f);
+    if(kind === 'proof') return buildContentProof(s2, ev, f);
+    return '';
+  }
+  function printDoc(kind){
+    if(!current || !PRINT_DOC_META[kind]) return;
+    const meta = PRINT_DOC_META[kind];
+    const type = TYPE_MAP[current.sel.type], reason = REASON_MAP[current.sel.reason];
+    const f = state.draft;
+    const body = buildCurrentDocText(kind);
+    const ck = f.checklist || [];
+    const ckLis = CHECKLIST.map((item, i) => '<li>' + (ck[i] ? '☑' : '☐') + ' ' + esc(item) + '</li>').join('');
+    const html = '' +
+      '<header class="p-head">' +
+        '<p class="p-kicker">' + esc(meta.kicker) + '</p>' +
+        '<h1 class="p-title">' + esc(meta.title) + '</h1>' +
+        '<p class="p-meta">출력일 ' + fmtDate(todayDate()) + ' · 판정 ' + esc(VERDICT_LABEL[current.ev.verdict] || current.ev.verdict) + ' · ' + esc(type ? type.label : '') + ' · ' + esc(reason ? reason.label : '') + '</p>' +
+      '</header>' +
+      '<section class="p-grid">' +
+        '<div><span>판매처</span><strong>' + esc(txt(f.seller, '판매처')) + '</strong></div>' +
+        '<div><span>상품·서비스</span><strong>' + esc(txt(f.product, '상품')) + '</strong></div>' +
+        '<div><span>주문번호</span><strong>' + esc(txt(f.orderNo, '(미입력)')) + '</strong></div>' +
+        '<div><span>결제 금액</span><strong>' + esc(txt(f.amount, '(미입력)')) + '</strong></div>' +
+        '<div><span>' + esc(type ? type.dateCap : '받은 날') + '</span><strong>' + esc(fmtDate(parseISO(current.sel.date))) + '</strong></div>' +
+        '<div><span>청약철회 기한</span><strong>' + (current.ev.deadline ? esc(fmtDate(parseISO(current.ev.deadline))) : '법정 기한 없음') + '</strong></div>' +
+      '</section>' +
+      '<section class="p-section"><h2>' + esc(meta.title) + '</h2><pre class="p-doc">' + esc(body) + '</pre><p class="p-meta" style="margin-top:4pt">' + esc(meta.note) + '</p></section>' +
+      '<section class="p-section"><h2>증빙 체크리스트 (' + ck.filter(Boolean).length + '/' + CHECKLIST.length + ')</h2><ul class="p-ck">' + ckLis + '</ul></section>' +
+      '<footer class="p-foot">※ 이 문서는 전자상거래 등에서의 소비자보호에 관한 법률과 공정거래위원회 「소비자분쟁해결기준」의 일반 원칙을 바탕으로 정리한 참고 자료이며 법률 자문이 아닙니다. 상담: 국번 없이 1372(소비자상담센터). · 환불 판정소 v0.2.0 · zciop · MIT</footer>';
+    $('print-view').innerHTML = html;
+    window.print();
   }
 
   /* ────────────────────────────
@@ -2019,11 +2282,21 @@ transition:border-color .15s ease,background .15s ease,transform .12s ease;-webk
     state.draft.checklist[i] = cb.checked;
     saveState();
     renderDraft();
+    renderRequestDoc();
+    renderProofDoc();
+    renderChecklistProgress();
     syncActiveCase();
   });
 
   $('copyDemand').addEventListener('click', () => copyText(demandText.textContent, $('copyDemandStatus')));
   $('copyDraft').addEventListener('click', () => copyText(draftText.textContent, $('copyDraftStatus')));
+  $('copyRequest').addEventListener('click', () => copyText($('requestText').textContent, $('copyRequestStatus')));
+  $('copyProof').addEventListener('click', () => copyText($('proofText').textContent, $('copyProofStatus')));
+  $('ckSave').addEventListener('click', saveChecklistProgress);
+  document.addEventListener('click', e => {
+    const b = e.target.closest ? e.target.closest('[data-print-doc]') : null;
+    if(b) printDoc(b.getAttribute('data-print-doc'));
+  });
 
   caseList.addEventListener('click', e => {
     const art = e.target.closest('.case-card');
@@ -2057,6 +2330,7 @@ transition:border-color .15s ease,background .15s ease,transform .12s ease;-webk
   renderReasons();
   syncTypeDependent();
   renderChecklist();
+  renderChecklistProgress();
   markChecked(typeOpts, 'type', null);
   markChecked(reasonOpts, 'reason', null);
   showStep(1);
